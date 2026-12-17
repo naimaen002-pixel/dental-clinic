@@ -263,7 +263,10 @@ items.push({id:"M/topo",key:"topo.pdf",g:4,sg:"gen",no:"28",name:"تعليمنا
 let sub="gen",flt="all";
 let st={done:{},fav:{},notes:{},recent:[],dark:false},page="home",list=[],cur=0;
 try{Object.assign(st,JSON.parse(localStorage.getItem("lib1045"))||{})}catch(e){}
-const save=()=>{try{localStorage.setItem("lib1045",JSON.stringify(st))}catch(e){}};
+function syncTaught(){let n=0;st.mskip=st.mskip||{};Object.entries(st.weeks||{}).forEach(([wk,w])=>Object.entries(w.lessons||{}).forEach(([k,x])=>{if(!x||!x.t)return;const m=matchItem(x.t);if(m&&!st.done[m.id]&&!st.mskip[m.id]){st.done[m.id]=true;(st.ts=st.ts||{})[m.id]=now_().getTime();const wy=wk.split("-").map(Number);(st.date=st.date||{})[m.id]=fa(plus(new Date(wy[0],wy[1]-1,wy[2]),+k.split("-")[0]));(st.asrc=st.asrc||{})[m.id]=1;n++}}));if(n)toast(n+" موضوع از جدول هفتوار به «تدریس شده» اضافه شد");return n}
+const tnorm=t=>(t||"").replace(/\u064A/g,"ی").replace(/\u0643/g,"ک").replace(/\u200c/g," ").replace(/\s+/g," ").trim().toLowerCase();
+const matchItem=t=>{const v=tnorm(t);if(!v)return null;return items.find(x=>tnorm(x.name)===v)||items.find(x=>x.g<4&&tnorm(x.name).includes(v))||items.find(x=>x.g<4&&v.includes(tnorm(x.name)))};
+const save=()=>{syncTaught();try{localStorage.setItem("lib1045",JSON.stringify(st))}catch(e){}};
 function toast(t,err){const m=$("msg");m.textContent=t;m.className="show"+(err?" err":"");clearTimeout(toast._t);toast._t=setTimeout(()=>{m.className="";m.textContent=""},3200)}
 const url=x=>picked[x.key]||x.url,color=g=>g<4?C[g]:R;
 function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
@@ -277,11 +280,11 @@ add("home","خانه");add("fav","نشانی‌شده‌ها");add("recent","آ�
 el("h3","مضامین",m);S.forEach((s,i)=>add(i,s[0],C[i]));
 el("h3","مرجع",m);add(4,"تعلیم‌نامه‌ها",R)}
 function card(x){const c=el("article","",$("grid"),"card"+(st.done[x.id]?" done":"")+(url(x)?"":" off"));c.style.setProperty("--c",color(x.g));
-el("b",x.name,c).dir="auto";el("small",x.info+(st.done[x.id]&&st.date&&st.date[x.id]?" — "+st.date[x.id]:"")+(url(x)?"":" (PDF ندارد)"),c);
+el("b",x.name,c).dir="auto";el("small",x.info+(st.done[x.id]&&st.date&&st.date[x.id]?" — "+st.date[x.id]:"")+(st.done[x.id]&&st.asrc&&st.asrc[x.id]?" — از جدول هفتوار":"")+(url(x)?"":" (PDF ندارد)"),c);
 const d=el("div","",c);
 if(url(x))el("button","باز کردن",d).onclick=()=>open_(x);
 const f=el("button",st.fav[x.id]?"★":"☆",d);f.title="نشانی";f.onclick=()=>{st.fav[x.id]=!st.fav[x.id];save();draw()};
-if(x.g<4){const db=el("button",st.done[x.id]?"✓ تدریس شد":"تدریس نشده",d,st.done[x.id]?"ok":"");db.onclick=()=>{st.done[x.id]=!st.done[x.id];(st.ts=st.ts||{})[x.id]=now_().getTime();(st.date=st.date||{})[x.id]=now_().toLocaleDateString("fa-AF-u-ca-persian");save();draw()}}}
+if(x.g<4){const db=el("button",st.done[x.id]?"✓ تدریس شد":"تدریس نشده",d,st.done[x.id]?"ok":"");db.onclick=()=>{st.done[x.id]=!st.done[x.id];(st.ts=st.ts||{})[x.id]=now_().getTime();(st.date=st.date||{})[x.id]=now_().toLocaleDateString("fa-AF-u-ca-persian");(st.mskip=st.mskip||{})[x.id]=1;save();draw()}}}
 function draw(){menu();const q=$("q").value.trim().toLowerCase(),g=$("grid");g.textContent="";$("tools").textContent="";g.classList.toggle("list",!!st.list);
 if(!q&&W[page]){W[page]();return}
 if(q){list=items.filter(x=>(x.name+" "+x.info+" "+(st.notes[x.id]||"")).toLowerCase().includes(q));$("title").textContent="نتایج: "+list.length}
@@ -303,7 +306,7 @@ const ring=(p,n,c)=>{const r=box(p,"ring");r.style.setProperty("--p",n);if(c)r.s
 ring(hero,pc(L),"#f0c14b");
 const stats=box(g,"wide stats");
 let streak=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);if(Object.values(st.ts||{}).some(t=>new Date(t).toDateString()===d.toDateString()))streak++;else if(i)break}
-[["کل درس‌ها",L.length],["تدریس شده",done],["باقی مانده",L.length-done],["تعلیم‌نامه‌ها",items.length-L.length],["نشانی‌شده",items.filter(x=>st.fav[x.id]).length],["روزهای پیوسته",streak],["یادداشت‌ها",Object.values(st.notes||{}).filter(x=>x&&x.trim()).length]].forEach(([t,n])=>{const s=box(stats,"card");el("strong",n,s);el("small",t,s)});
+[["کل درس‌ها",L.length],["تدریس شده",done],["از جدول هفتوار",L.filter(x=>st.done[x.id]&&st.asrc&&st.asrc[x.id]).length],["باقی مانده",L.length-done],["تعلیم‌نامه‌ها",items.length-L.length],["نشانی‌شده",items.filter(x=>st.fav[x.id]).length],["روزهای پیوسته",streak],["یادداشت‌ها",Object.values(st.notes||{}).filter(x=>x&&x.trim()).length]].forEach(([t,n])=>{const s=box(stats,"card");el("strong",n,s);el("small",t,s)});
 const nx=L.filter(x=>url(x)&&!st.done[x.id])[0];
 if(nx){const nc=box(g,"wide card nextcard"),nt=box(nc,"");el("b","درس بعدی: "+nx.name,nt).dir="auto";el("small",nx.info,nt).dir="auto";
 const na=box(nc,"");el("button","شروع درس "+nx.no,na).onclick=()=>{list=L.filter(url);open_(nx)}};
@@ -375,7 +378,7 @@ const sat=d=>plus(d,-((d.getDay()+1)%7)),fa=d=>d.toLocaleDateString("fa-AF-u-ca-
 const jf=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}),jal=d=>{const o={};jf.formatToParts(d).forEach(p=>o[p.type]=parseInt(p.value));return o};
 const g2=(y,m,day)=>{let d=new Date(y+621,2,15,12),last=d;for(let i=0;i<400;i++,d=plus(d,1)){const j=jal(d);if(j.year===y&&j.month===m){last=d;if(j.day===day)return d}}return last};
 st.weeks=st.weeks||{};st.alert=Object.assign({on:true,time:"18:00"},st.alert);
-st.pick=st.pick||{};st.own=st.own||{};let own=false,picking=false,manual=false,oneDay=false,dayNo=null,cur2=now_(),dayDate=now_(),edit=null,info=null,tdInfo=null;
+st.pick=st.pick||{};st.own=st.own||{};if(syncTaught())save();let own=false,picking=false,manual=false,oneDay=false,dayNo=null,cur2=now_(),dayDate=now_(),edit=null,info=null,tdInfo=null;
 const week=(d,make)=>{const k=iso(sat(d));if(make&&!st.weeks[k])st.weeks[k]={name:"",lessons:{}};return st.weeks[k]||{name:"",lessons:{}}};
 const off=(d,s)=>idx(d)===6||(idx(d)===5&&s===2),les=(d,s)=>off(d,s)?undefined:week(d).lessons[idx(d)+"-"+s],emptyWeek=()=>{let d=now_();while(Object.keys(week(d).lessons).length)d=plus(d,7);return d},go2=k=>{if(k==="new")own=false;page=k;draw()};
 const btn=(p,t,fn)=>{const b=el("button",t,p);b.onclick=fn;return b},sure=(p,t,fn)=>btn(p,t,e=>{const b=e.currentTarget;if(b.dataset.ok)fn();else{b.dataset.ok=1;b.append(" — دوباره کلیک کنید")}});
@@ -458,7 +461,7 @@ stats(){$("title").textContent="آمار و راپور";const g=$("grid"),L=item
 const hero=box(g,"hero dash"),txt=box(hero);el("small","راپور کامل پیشرفت تدریس",txt);el("h2","آمار و راپور",txt);
 const r=box(hero,"ring");r.style.setProperty("--p",pc);r.style.setProperty("--c","#f0c14b");el("span",pc+"٪",r);
 const one=box(g,"wide tiles");
-[["تدریس شده",done],["باقی مانده",L.length-done],["یادداشت‌ها",Object.values(st.notes||{}).filter(x=>x&&x.trim()).length],["نشانی‌شده",items.filter(x=>st.fav[x.id]).length],["تعلیم‌نامه‌ها",items.length-L.length]].forEach(([t,n])=>{const x=box(one,"card");el("strong",n,x);el("small",t,x)});
+[["تدریس شده",done],["از جدول هفتوار",L.filter(x=>st.done[x.id]&&st.asrc&&st.asrc[x.id]).length],["باقی مانده",L.length-done],["یادداشت‌ها",Object.values(st.notes||{}).filter(x=>x&&x.trim()).length],["نشانی‌شده",items.filter(x=>st.fav[x.id]).length],["تعلیم‌نامه‌ها",items.length-L.length]].forEach(([t,n])=>{const x=box(one,"card");el("strong",n,x);el("small",t,x)});
 const sp=box(g,"wide card");el("b","پیشرفت به اساس مضمون",sp);
 S.forEach((su,i)=>{const a=items.filter(x=>x.g===i),d=a.filter(x=>st.done[x.id]).length,row=box(sp,"sbar");el("small",su[0]+" — "+d+" از "+a.length+" درس ("+Math.round(d*100/a.length)+"٪)",row);const pr=el("progress","",row);pr.max=a.length;pr.value=d});
 const wk=box(g,"wide card");el("b","فعالیت هفت روز اخیر",wk);const bars=box(wk,"bars");
@@ -469,9 +472,9 @@ hist(){$("title").textContent="تاریخچه تدریس";const g=$("grid");
 const recs=Object.entries(st.ts||{}).filter(([id])=>st.done[id]).sort((a,b)=>b[1]-a[1]);
 if(!recs.length)el("p","هنوز درسی تدریس نشده است.",g);
 recs.forEach(([id])=>{const x=items.find(y=>y.id===id);if(!x)return;const c=el("div","",g,"card");c.style.setProperty("--c",color(x.g));
-el("b",x.name,c).dir="auto";el("small",(st.date&&st.date[id]?st.date[id]+" — ":"")+x.info,c).dir="auto";
+el("b",x.name,c).dir="auto";el("small",(st.date&&st.date[id]?st.date[id]+" — ":"")+x.info+(st.asrc&&st.asrc[id]?" — از جدول هفتوار":""),c).dir="auto";
 const d=el("div","",c);if(url(x))el("button","باز کردن",d).onclick=()=>{list=[x];open_(x)};
-el("button","برگشت به «تدریس نشده»",d).onclick=()=>{st.done[id]=false;delete st.ts[id];delete st.date[id];save();toast("درس به حالت تدریس نشده برگشت");draw()}})},
+el("button","برگشت به «تدریس نشده»",d).onclick=()=>{st.done[id]=false;delete st.ts[id];delete st.date[id];delete st.asrc[id];(st.mskip=st.mskip||{})[id]=1;save();toast("درس به حالت تدریس نشده برگشت");draw()}})},
 notes(){$("title").textContent="یادداشت‌ها";const g=$("grid");
 const ks=Object.keys(st.notes||{}).filter(k=>st.notes[k]&&st.notes[k].trim()&&items.find(x=>x.id===k));
 if(!ks.length)el("p","هنوز یادداشتی نوشته نشده است. وقتی درسی را باز می‌کنید، می‌توانید در جای یادداشت بنویسید.",g);
