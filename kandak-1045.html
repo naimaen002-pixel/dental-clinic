@@ -94,6 +94,13 @@ button.ok{border-color:#2f8f5b;background:#2f8f5b22}
 body.glass[data-bg=forest]{--g1:#0b6b3a;--g2:#27c48d;--g3:#0a3d91}
 body.glass[data-bg=night]{--g1:#141a4d;--g2:#7b5cff;--g3:#0e7490}
 nav::-webkit-scrollbar{width:6px}nav::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:3px}
+.card .frow{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;align-items:stretch}
+.card .frow select,.card .frow input,.card .frow textarea{width:100%}
+.card .schedbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.schedbar button{padding:5px 10px;font-size:12.5px}
+.xls td .ls{padding:3px 7px;font-size:12px;line-height:1.5}
+.xls td .ls span{font-size:11px}
+.xls td .ls>div{grid-template-columns:auto 1fr}
 </style></head><body>
 <nav><h1>کندک 1045</h1><div id="menu"></div></nav>
 <main><div class="top"><input id="q" type="search" placeholder="جستجو در همه درس‌ها و تعلیم‌نامه‌ها…">
@@ -368,7 +375,7 @@ const sat=d=>plus(d,-((d.getDay()+1)%7)),fa=d=>d.toLocaleDateString("fa-AF-u-ca-
 const jf=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}),jal=d=>{const o={};jf.formatToParts(d).forEach(p=>o[p.type]=parseInt(p.value));return o};
 const g2=(y,m,day)=>{let d=new Date(y+621,2,15,12),last=d;for(let i=0;i<400;i++,d=plus(d,1)){const j=jal(d);if(j.year===y&&j.month===m){last=d;if(j.day===day)return d}}return last};
 st.weeks=st.weeks||{};st.alert=Object.assign({on:true,time:"18:00"},st.alert);
-st.pick=st.pick||{};st.own=st.own||{};let own=false,picking=false,manual=false,oneDay=false,dayNo=null,cur2=now_(),dayDate=now_(),edit=null,info=null;
+st.pick=st.pick||{};st.own=st.own||{};let own=false,picking=false,manual=false,oneDay=false,dayNo=null,cur2=now_(),dayDate=now_(),edit=null,info=null,tdInfo=null;
 const week=(d,make)=>{const k=iso(sat(d));if(make&&!st.weeks[k])st.weeks[k]={name:"",lessons:{}};return st.weeks[k]||{name:"",lessons:{}}};
 const off=(d,s)=>idx(d)===6||(idx(d)===5&&s===2),les=(d,s)=>off(d,s)?undefined:week(d).lessons[idx(d)+"-"+s],emptyWeek=()=>{let d=now_();while(Object.keys(week(d).lessons).length)d=plus(d,7);return d},go2=k=>{if(k==="new")own=false;page=k;draw()};
 const btn=(p,t,fn)=>{const b=el("button",t,p);b.onclick=fn;return b},sure=(p,t,fn)=>btn(p,t,e=>{const b=e.currentTarget;if(b.dataset.ok)fn();else{b.dataset.ok=1;b.append(" — دوباره کلیک کنید")}});
@@ -385,22 +392,25 @@ function isMine(d,k){return parts(les(d,k)).some(x=>x.mine)}
 function startDay(){let t=now_();if(idx(t)===6)t=plus(t,1);const has=k=>Object.keys(st.weeks[k].lessons).length,keys=Object.keys(st.weeks).filter(has).sort(),a=iso(sat(t));
 if(!keys.length||keys.includes(a))return t;return new Date((keys.find(k=>k>a)||keys[keys.length-1])+"T12:00")}
 function sched(){const g=$("grid"),s=sat(cur2),now=now_();
-const c=panel("هفته "+fa(s)+" تا "+fa(plus(s,6))),nav=el("div","",c);
-btn(nav,"هفته قبلی",()=>{cur2=plus(s,-7);draw()});btn(nav,"این هفته",()=>{cur2=now_();draw()});btn(nav,"هفته بعدی",()=>{cur2=plus(s,7);draw()});
-const sw=el("div","",c);[["نمایش هفتوار",false],["نمایش یک روز",true]].forEach(([x,v])=>{const b=btn(sw,x,()=>{oneDay=v;draw()});if(oneDay===v)b.className="on"});const mb=btn(sw,picking?"ختم انتخاب":"درس‌های من",()=>{picking=!picking;oneDay=false;draw()});if(picking){mb.className="on";el("small","بالای خانه‌های درس خود تیک بزنید",c)}
+const c=panel("هفته "+fa(s)+" تا "+fa(plus(s,6))),bar=el("div","",c,"schedbar");
+btn(bar,"◀ هفته قبلی",()=>{cur2=plus(s,-7);tdInfo=null;draw()});btn(bar,"این هفته",()=>{cur2=now_();tdInfo=null;draw()});btn(bar,"هفته بعدی ▶",()=>{cur2=plus(s,7);tdInfo=null;draw()});
+[["نمایش هفتوار",false],["نمایش یک روز",true]].forEach(([x,v])=>{const b=btn(bar,x,()=>{oneDay=v;tdInfo=null;draw()});if(oneDay===v)b.className="on"});
+const mb=btn(bar,picking?"✓ ختم انتخاب":"درس‌های من",()=>{picking=!picking;oneDay=false;tdInfo=null;draw()});if(picking){mb.className="on";el("small","بالای خانه‌های درس خود تیک بزنید",c)}
+btn(bar,"🖨 چاپ درس‌های من",()=>{document.body.classList.add("onlymine");print();document.body.classList.remove("onlymine")});
 const soon=[1,2].map(n=>iso(plus(now,n)));
 if(oneDay){const i=dayNo??(iso(sat(now))===iso(s)?idx(now):0),d=plus(s,i),sel=el("select","",c);DN.forEach((n,k)=>sel.add(new Option(n+" — "+fa(plus(s,k)),k)));sel.value=i;sel.onchange=()=>{dayNo=+sel.value;draw()};
 const t=el("table","",el("div","",g,"wide"),"xls"),hr=el("tr","",t);["ساعت","وقت","معلومات درس","توضیحات"].forEach(x=>el("th",x,hr));
-TM.forEach((x,k)=>{const r=el("tr","",t),v=les(d,k);el("td",x[0],r);el("td",x[1],r);const vt=el("td",off(d,k)?"رخصتی":v?"":"—",r,off(d,k)?"off":v&&isMine(d,k)&&soon.includes(iso(d))?"soon":"");if(v)fmt(vt,v,k);el("td",v&&v.n||"—",r).dir="auto"})}
+TM.forEach((x,k)=>{const r=el("tr","",t),v=les(d,k);el("td",x[0],r);el("td",x[1],r);const vt=el("td",off(d,k)?"رخصتی":v?"":"—",r,off(d,k)?"off":v&&isMine(d,k)&&soon.includes(iso(d))?"soon":"");if(v){if(picking)fmt(vt,v,k,true);else{const cb=btn(vt,"",()=>{tdInfo={d,s:k};draw()});fmt(cb,v,k)}}el("td",v&&v.n||"—",r).dir="auto"})}
 else{const t=el("table","",el("div","",g,"wide"),"xls"),row=(tag,a)=>{const r=el("tr","",t);a.forEach(x=>el(tag,x,r));return r};
 row("th",["#","روز و تاریخ",...TM.map(x=>x[0])]);
 DN.forEach((n,i)=>{const d=plus(s,i),r=el("tr","",t);el("th",i+1,r);el("td",n+" — "+fa(d),r,iso(d)===iso(now)?"today":"");
-TM.forEach((_,k)=>{const x=les(d,k),td=el("td",off(d,k)?"رخصتی":x?"":"—",r,off(d,k)?"off":x&&isMine(d,k)&&soon.includes(iso(d))?"soon":"");if(x){fmt(td,x,k,picking)}})});}
+TM.forEach((_,k)=>{const x=les(d,k),td=el("td",off(d,k)?"رخصتی":x?"":"—",r,off(d,k)?"off":x&&isMine(d,k)&&soon.includes(iso(d))?"soon":"");if(x){if(picking)fmt(td,x,k,true);else{const cb=btn(td,"",()=>{tdInfo={d,s:k};draw()});fmt(cb,x,k)}}})});}
+if(tdInfo&&!picking){const x=les(tdInfo.d,tdInfo.s);if(x){const ip=panel(DN[idx(tdInfo.d)]+"، "+fa(tdInfo.d)+" — "+TM[tdInfo.s][0]);parts(x).forEach((q,n)=>{fmt(ip,Object.assign({},q,{more:null}),tdInfo.s);const a=el("div","",ip);btn(a,"ویرایش",()=>{edit={d:tdInfo.d,s:tdInfo.s,p:n};tdInfo=null;go2("new")});sure(a,"حذف",()=>{const w2=week(tdInfo.d),l=parts(les(tdInfo.d,tdInfo.s));l.splice(n,1);put(w2,idx(tdInfo.d)+"-"+tdInfo.s,l);tdInfo=null;save();draw()})});btn(ip,"بستن",()=>{tdInfo=null;draw()})}}
 const mine=[];DN.forEach((_,i)=>TM.forEach((_,k)=>{const d=plus(s,i);parts(les(d,k)).filter(x=>x.mine).forEach(x=>mine.push({d,k,x}))}));
 if(mine.length||picking){const w=el("div","",g,"wide mine");el("h3",(st.teacher?"درس‌های استاد "+st.teacher:"درس‌های من")+" — "+fa(s)+" تا "+fa(plus(s,6)),w);
 if(!mine.length)el("p","هنوز درسی انتخاب نشده است.",w);else{const mt=el("table","",w,"xls"),mh=el("tr","",mt);["روز و تاریخ","ساعت","معلومات درس",""].forEach(x=>el("th",x,mh));
-mine.forEach(m=>{const r=el("tr","",mt);el("td",DN[idx(m.d)]+" — "+fa(m.d),r);el("td",tspan(m.x,m.k),r);fmt(el("td","",r),Object.assign({},m.x,{more:null}),m.k);btn(el("td","",r),"حذف",()=>{m.x.mine=false;save();draw()})});
-btn(w,"چاپ درس‌های من",()=>{document.body.classList.add("onlymine");print();document.body.classList.remove("onlymine")})}}
+mine.forEach(m=>{const r=el("tr","",mt);el("td",DN[idx(m.d)]+" — "+fa(m.d),r);el("td",tspan(m.x,m.k),r);fmt(el("td","",r),Object.assign({},m.x,{more:null}),m.k);const ab=el("td","",r);btn(ab,"ویرایش",()=>{edit={d:m.d,s:m.k,p:parts(les(m.d,m.k)).indexOf(m.x)};tdInfo=null;go2("new")});btn(ab,"حذف",()=>{m.x.mine=false;save();draw()})});
+}}
 const list=upcoming(2).filter(u=>u.i&&u.x.mine);const al=el("div","",g,"wide warn"+(list.length?"":" calm"));el("b","هشدار درس‌های من — فردا و پس‌فردا",al);
 list.forEach(u=>el("p",msg(u),al));if(!list.length)el("p",Object.values(st.weeks).some(w=>Object.values(w.lessons).some(x=>parts(x).some(p=>p.mine)))?"برای فردا و پس‌فردا درس انتخاب‌شده ندارید.":"هنوز درسی انتخاب نکرده‌اید. «درس‌های من» را بزنید و روی درس خود تیک بگذارید.",al)}
 const MN=["حمل ثور جوزا سرطان اسد سنبله میزان عقرب قوس جدی دلو حوت","وری غویی غبرګولی چنګاښ زمری وږی تله لړم لیندۍ مرغومی سلواغه کب","فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند"].map(x=>x.split(" "));
@@ -426,10 +436,10 @@ const t=el("table","",el("div","",$("grid"),"wide")),hr=el("tr","",t);el("th","�
 DN.forEach((n,i)=>{const d=plus(s,i),r=el("tr","",t);el("td",n+" — "+fa(d),r);TM.forEach((_,k)=>{if(off(d,k)){el("td","رخصتی",r,"off");return}const x=les(d,k),td=el("td","",r);if(x){const b=btn(td,"",()=>{info={d,s:k};draw()});fmt(b,x,k);if(free(parts(x),k))btn(td,"+ افزودن درس",()=>{edit={d,s:k};go2("new")})}else btn(td,"+",()=>{edit={d,s:k};go2("new")})})});saved()},
 new(){$("title").textContent=own?"افزودن ساعت (درس من)":"افزودن / ویرایش درس";let d=edit?edit.d:cur2;if(idx(d)===6)d=plus(d,1);const old=edit&&edit.p>=0?parts(les(edit.d,edit.s))[edit.p]:undefined,c=panel("تاریخ (هجری شمسی)");
 const show=el("small","",c);let day;datePick(c,d,v=>{d=v;day.value=idx(v);show.textContent=fa(v)});show.textContent=fa(d);
-day=el("select","",c);DN.slice(0,6).forEach((n,i)=>day.add(new Option(n,i)));day.value=idx(d);day.onchange=()=>{d=plus(sat(d),+day.value);show.textContent=fa(d)};
-const ses=el("select","",c);TM.forEach((x,i)=>ses.add(new Option(x[0]+" — "+x[1],i)));ses.value=edit?edit.s:0;el("small","وقت درس: از — تا",c);const tr=el("div","",c),fr=el("select","",tr),to=el("select","",tr);TIMES.forEach(v=>{fr.add(new Option(hm(v),v));to.add(new Option(hm(v),v))});
+const dayRow=el("div","",c,"frow");el("small","روز هفته",dayRow);day=el("select","",dayRow);DN.slice(0,6).forEach((n,i)=>day.add(new Option(n,i)));day.value=idx(d);day.onchange=()=>{d=plus(sat(d),+day.value);show.textContent=fa(d)};
+const sesRow=el("div","",c,"frow");el("small","ساعت جدول",sesRow);const ses=el("select","",sesRow);TM.forEach((x,i)=>ses.add(new Option(x[0]+" — "+x[1],i)));ses.value=edit?edit.s:0;el("small","وقت درس: از — تا",c);const tr=el("div","",c),fr=el("select","",tr),to=el("select","",tr);TIMES.forEach(v=>{fr.add(new Option(hm(v),v));to.add(new Option(hm(v),v))});
 const def=()=>{const s=+ses.value,l=parts(les(d,s));[fr.value,to.value]=free(l,s)||DT[s]};def();ses.onchange=def;if(!old)day.addEventListener("change",def);if(old){fr.value=old.from||DT[edit.s][0];to.value=old.to||DT[edit.s][1]}
-const lab=(t,tag)=>{el("small",t,c);return el(tag,"",c)};
+const lab=(t,tag)=>{const r=el("div","",c,"frow");el("small",t,r);return el(tag,"",r)};
 const su=lab("مضمون","select");su.add(new Option("مضمون را انتخاب کنید",""));[...S.map(x=>x[0]),"دیگر"].forEach(x=>su.add(new Option(x,x)));su.value=old&&old.s||"";
 const t=lab("موضوع درس","input");t.value=old?old.t:"";const dl=el("datalist","",c);dl.id="topics";t.setAttribute("list","topics");
 const fill=()=>{dl.textContent="";const k=S.findIndex(x=>x[0]===su.value);items.filter(x=>x.g===k).forEach(x=>dl.append(new Option(x.name,x.name)))};su.onchange=fill;fill();
