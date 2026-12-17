@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سیستم مدیریت مطب دندان‌پزشکی</title>
+<style>
+:root{
+  --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b;
+  --primary:#0e7490; --primary-2:#0891b2; --primary-soft:#e0f2fe;
+  --border:#e2e8f0; --danger:#dc2626; --danger-soft:#fee2e2;
+  --success:#16a34a; --success-soft:#dcfce7; --warn:#d97706; --warn-soft:#fef3c7;
+  --sidebar:#0c4a6e; --sidebar-text:#e0f2fe; --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 14px rgba(15,23,42,.06);
+  --radius:14px;
+}
+html[data-theme="dark"]{
+  --bg:#0b1220; --card:#111c30; --text:#e2e8f0; --muted:#94a3b8;
+  --primary:#22d3ee; --primary-2:#06b6d4; --primary-soft:#0e3a47;
+  --border:#1e2d45; --danger:#f87171; --danger-soft:#3b1220;
+  --success:#4ade80; --success-soft:#0c2e1c; --warn:#fbbf24; --warn-soft:#33270a;
+  --sidebar:#0a1526; --sidebar-text:#cbd5e1; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,"Iranian Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .2s,color .2s}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px}
+.app{display:flex;min-height:100vh}
+/* ---------- Sidebar ---------- */
+.sidebar{width:240px;background:var(--sidebar);color:var(--sidebar-text);display:flex;flex-direction:column;position:fixed;top:0;bottom:0;right:0;z-index:50;transition:transform .25s}
+.brand{padding:20px 18px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand h1{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.brand small{color:#7dd3fc;font-size:11px}
+.nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;color:var(--sidebar-text);padding:11px 12px;border-radius:10px;font-size:14px;text-align:right;margin-bottom:3px;transition:background .15s}
+.nav button:hover{background:rgba(255,255,255,.08)}
+.nav button.active{background:var(--primary-2);color:#fff;font-weight:600}
+.nav .icon{width:20px;text-align:center;font-size:16px}
+.sidebar-foot{padding:12px 16px;font-size:11px;color:#94a3b8;border-top:1px solid rgba(255,255,255,.12)}
+/* ---------- Main ---------- */
+.main{flex:1;margin-right:240px;padding:20px 24px 60px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.topbar h2{font-size:20px}
+.topbar .date{color:var(--muted);font-size:13px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.icon-btn{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;color:var(--text);font-size:14px}
+.hamburger{display:none}
+/* ---------- Cards & stats ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;color:var(--muted);font-weight:500;margin-bottom:8px}
+.stat-value{font-size:24px;font-weight:700}
+.stat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+.card.primary{border-right:4px solid var(--primary-2)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+.panel h3{font-size:15px;margin-bottom:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:1000px){.grid-2{grid-template-columns:1fr}}
+/* ---------- Buttons ---------- */
+.btn{border:none;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;transition:filter .15s, transform .05s}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary-2);color:#fff}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-outline{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:var(--danger-soft);color:var(--danger)}
+.btn-success{background:var(--success-soft);color:var(--success)}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:8px}
+.btn-block{width:100%}
+/* ---------- Tables ---------- */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--primary-soft);color:var(--text);padding:10px 8px;text-align:right;white-space:nowrap;font-weight:600}
+td{padding:9px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr:hover{background:var(--primary-soft)}
+tfoot td{font-weight:700;background:var(--primary-soft)}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.badge.ok{background:var(--success-soft);color:var(--success)}
+.badge.part{background:var(--warn-soft);color:var(--warn)}
+.badge.no{background:var(--danger-soft);color:var(--danger)}
+/* ---------- Forms ---------- */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary-2)}
+.date-row{display:flex;gap:8px}
+.date-row select{flex:1}
+.search-box{padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);min-width:200px;outline:none}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filters select{padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text)}
+/* ---------- Modal ---------- */
+.modal-overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:30px 14px;overflow-y:auto}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border-radius:16px;width:100%;max-width:560px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop .18s ease}
+@keyframes pop{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.modal h3{margin-bottom:16px;font-size:17px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-start;margin-top:18px}
+/* ---------- Toast ---------- */
+#toasts{position:fixed;bottom:18px;right:50%;transform:translateX(50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:var(--text);color:var(--bg);padding:10px 20px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:var(--shadow);animation:pop .2s ease}
+.toast.err{background:var(--danger);color:#fff}
+.toast.ok{background:var(--success);color:#fff}
+/* ---------- Charts ---------- */
+.chart-box{width:100%;position:relative}
+canvas{width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.empty{padding:34px;text-align:center;color:var(--muted);font-size:14px}
+/* ---------- Forecast ---------- */
+.fc-item{display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px dashed var(--border);font-size:14px}
+.fc-item:last-child{border-bottom:none}
+.fc-item b{font-size:15px}
+.trend-up{color:var(--success);font-weight:700}
+.trend-down{color:var(--danger);font-weight:700}
+/* ---------- Settings rows ---------- */
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px dashed var(--border);gap:10px;flex-wrap:wrap}
+.set-row:last-child{border-bottom:none}
+/* ---------- Print ---------- */
+#print-area{display:none}
+@media print{
+  body *{visibility:hidden}
+  #print-area,#print-area *{visibility:visible}
+  #print-area{display:block;position:absolute;top:0;right:0;width:100%;padding:20px;color:#000;background:#fff}
+  #print-area table{width:100%;border-collapse:collapse}
+  #print-area th,#print-area td{border:1px solid #999;padding:6px;color:#000;background:#fff!important}
+}
+/* ---------- Responsive ---------- */
+@media(max-width:860px){
+  .sidebar{transform:translateX(100%)}
+  .sidebar.open{transform:none}
+  .main{margin-right:0;padding:14px}
+  .hamburger{display:inline-block}
+  .form-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <h1>🦷 <span id="brandName">مطب دندان‌پزشکی</span></h1>
+      <small>سیستم مدیریت شفاخانه و عاید</small>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active"><span class="icon">📊</span> داشبورد</button>
+      <button data-view="patients"><span class="icon">👥</span> مشتریان</button>
+      <button data-view="treatments"><span class="icon">🦷</span> عملیات و پول‌ها</button>
+      <button data-view="daily"><span class="icon">📅</span> گزارش روزانه</button>
+      <button data-view="monthly"><span class="icon">📈</span> آمار ماهانه</button>
+      <button data-view="forecast"><span class="icon">🔮</span> پیش‌بینی</button>
+      <button data-view="settings"><span class="icon">⚙️</span> تنظیمات</button>
+    </nav>
+    <div class="sidebar-foot">نسخه ۱.۰ — همه معلومات در همین دستگاه ذخیره می‌شود</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="icon-btn hamburger" id="hamburger">☰</button>
+        <div>
+          <h2 id="viewTitle">داشبورد</h2>
+          <div class="date" id="todayDate"></div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeBtn" title="تغییر تم">🌙</button>
+        <button class="btn btn-primary" id="quickAdd">＋ ثبت عمل جدید</button>
+      </div>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalBox"></div></div>
+<div id="toasts"></div>
+<div id="print-area"></div>
+
+<script>
+"use strict";
+/* ================= Jalali (Shamsi) date engine ================= */
+function div(a,b){return ~~(a/b);}
+function mod(a,b){return a-~~(a/b)*b;}
+function jalCal(jy){
+  var breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  var bl=breaks.length,gy=jy+621,leapJ=-14,jp=breaks[0],jm,jump,leap,leapG,march,n,i;
+  for(i=1;i<bl;i+=1){jm=breaks[i];jump=jm-jp;if(jy<jm)break;leapJ=leapJ+div(jump,33)*8+div(mod(jump,33),4);jp=jm;}
+  n=jy-jp;
+  leapJ=leapJ+div(n,33)*8+div(mod(n,33)+3,4);
+  if(mod(jump,33)===4&&jump-n===4)leapJ+=1;
+  leapG=div(gy,4)-div((div(gy,100)+1)*3,4)-150;
+  march=20+leapJ-leapG;
+  if(jump-n<6)n=n-jump+div(jump+4,33)*33;
+  leap=mod(mod(n+1,33)-1,4);
+  if(leap===-1)leap=4;
+  return{leap:leap,gy:gy,march:march};
+}
+function g2d(gy,gm,gd){
+  var d=div((gy+div(gm-8,6)+100100)*1461,4)+div(153*mod(gm+9,12)+2,5)+gd-34840408;
+  d=d-div(div(gy+100100+div(gm-8,6),100)*3,4)+752;
+  return d;
+}
+function d2g(jdn){
+  var j,i,gd,gm,gy;
+  j=4*jdn+139361631;
+  j=j+div(div(4*jdn+183187720,146097)*3,4)*4-3908;
+  i=div(mod(j,1461),4)*5+308;
+  gd=div(mod(i,153),5)+1;
+  gm=mod(div(i,153),12)+1;
+  gy=div(j,1461)-100100+div(8-gm,6);
+  return{gy:gy,gm:gm,gd:gd};
+}
+function j2d(jy,jm,jd){var r=jalCal(jy);return g2d(r.gy,3,r.march)+(jm-1)*31-div(jm,7)*(jm-7)+jd-1;}
+function d2j(jdn){
+  var gy=d2g(jdn).gy,jy=gy-621,r=jalCal(jy),jdn1f=g2d(gy,3,r.march),jd,jm,k;
+  k=jdn-jdn1f;
+  if(k>=0){if(k<=185){jm=1+div(k,31);jd=mod(k,31)+1;return{jy:jy,jm:jm,jd:jd};}else k-=186;}
+  else{jy-=1;k+=179;if(r.leap===1)k+=1;}
+  jm=7+div(k,30);jd=mod(k,30)+1;
+  return{jy:jy,jm:jm,jd:jd};
+}
+function isLeapJalaali(jy){return jalCal(jy).leap===0;}
+function jMonthLength(jy,jm){if(jm<=6)return 31;if(jm<=11)return 30;return isLeapJalaali(jy)?30:29;}
+function toJalali(date){return d2j(g2d(date.getFullYear(),date.getMonth()+1,date.getDate()));}
+function isoToJalali(iso){var p=iso.split('-');return toJalali(new Date(+p[0],+p[1]-1,+p[2]));}
+function jalaliToIso(jy,jm,jd){var g=d2g(j2d(jy,jm,jd));return g.gy+'-'+String(g.gm).padStart(2,'0')+'-'+String(g.gd).padStart(2,'0');}
+var J_MONTHS=['حمل','ثور','جوزا','سرطان','اسد','سنبله','میزان','عقرب','قوس','جدی','دلو','حوت'];
+var WEEK_DAYS=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+function weekDayName(iso){return WEEK_DAYS[new Date(iso+'T00:00:00').getDay()];}
+function todayIso(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fmtJ(iso){if(!iso)return '—';var j=isoToJalali(iso);return j.jd+' '+J_MONTHS[j.jm-1]+' '+j.jy;}
+function fmtJShort(iso){if(!iso)return '—';var j=isoToJalali(iso);return j.jy+'/'+String(j.jm).padStart(2,'0')+'/'+String(j.jd).padStart(2,'0');}
+function fmtJMonth(jy,jm){return J_MONTHS[jm-1]+' '+jy;}
+
+/* ================= Utilities ================= */
+function fmt(n){return new Intl.NumberFormat('fa-AF').format(Math.round(n||0));}
+function fmtMoney(n){return fmt(n)+' '+state.settings.currency;}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+function sum(arr,f){return arr.reduce(function(a,x){return a+f(x);},0);}
+
+/* ================= Default data ================= */
+var STORE_KEY='dentalClinicApp_v1';
+function defaultState(){
+  return {
+    settings:{clinicName:'مطب دندان‌پزشکی',doctorName:'',phone:'',address:'',currency:'افغانی',monthlyGoal:100000,theme:'light'},
+    procedures:[
+      {id:'p1',name:'معاینه و مشوره',price:300},
+      {id:'p2',name:'جرم‌گیری (پاکسازی)',price:800},
+      {id:'p3',name:'ترمیم معمولی (پرکردن)',price:500},
+      {id:'p4',name:'ترمیم کامپوزیت زیبایی',price:900},
+      {id:'p5',name:'عصب‌کشی (کانال روت)',price:1500},
+      {id:'p6',name:'کشیدن دندان',price:600},
+      {id:'p7',name:'کشیدن جراحی دندان عقل',price:2000},
+      {id:'p8',name:'روکش (کرون)',price:3000},
+      {id:'p9',name:'ایمپلنت',price:12000},
+      {id:'p10',name:'ارتودنسی (ثابت)',price:25000},
+      {id:'p11',name:'بلیچینگ (سفیدکنندگی)',price:2500},
+      {id:'p12',name:'درمان لثه',price:1000},
+      {id:'p13',name:'پروتز متحرک (دنچر)',price:8000},
+      {id:'p14',name:'فلوراید تراپی',price:400},
+      {id:'p15',name:'رادیوگرافی (عکس دندان)',price:200}
+    ],
+    patients:[],
+    treatments:[]
+  };
+}
+var state;
+function load(){
+  try{
+    var raw=localStorage.getItem(STORE_KEY);
+    if(raw){state=JSON.parse(raw);var d=defaultState();for(var k in d){if(!(k in state))state[k]=d[k];}for(var s in d.settings){if(!(s in state.settings))state.settings[s]=d.settings[s];}}
+    else state=defaultState();
+  }catch(e){state=defaultState();}
+  applyTheme();
+}
+function save(){localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+
+/* ================= Treatment helpers ================= */
+function remaining(t){return Math.max(0,(t.price||0)-(t.paid||0));}
+function statusOf(t){var r=remaining(t);if(r===0)return{cls:'ok',txt:'پرداخت شده'};if((t.paid||0)>0)return{cls:'part',txt:'نیمه‌پرداخت'};return{cls:'no',txt:'پرداخت نشده'};}
+function patientName(id){var p=state.patients.find(function(x){return x.id===id;});return p?p.name:'—';}
+function procName(id){var p=state.procedures.find(function(x){return x.id===id;});return p?p.name:'—';}
+function patientDebt(pid){return sum(state.treatments.filter(function(t){return t.patientId===pid;}),remaining);}
+function patientTotals(pid){
+  var ts=state.treatments.filter(function(t){return t.patientId===pid;});
+  return{count:ts.length,total:sum(ts,function(t){return t.price||0;}),paid:sum(ts,function(t){return t.paid||0;}),debt:sum(ts,remaining)};
+}
+function inMonth(t,jy,jm){var j=isoToJalali(t.date);return j.jy===jy&&j.jm===jm;}
+function inDay(t,jy,jm,jd){var j=isoToJalali(t.date);return j.jy===jy&&j.jm===jm&&j.jd===jd;}
+
+/* ================= Toast / Modal / Confirm ================= */
+function toast(msg,type){
+  var d=document.createElement('div');d.className='toast'+(type?' '+type:'');d.textContent=msg;
+  $('toasts').appendChild(d);setTimeout(function(){d.remove();},2600);
+}
+function openModal(html){$('modalBox').innerHTML=html;$('modalOverlay').classList.add('open');}
+function closeModal(){$('modalOverlay').classList.remove('open');}
+$('modalOverlay').addEventListener('click',function(e){if(e.target===this)closeModal();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+function confirmBox(msg,cb){
+  openModal('<h3>تأیید</h3><p style="margin-bottom:6px">'+esc(msg)+'</p>'+
+    '<div class="modal-actions"><button class="btn btn-danger" id="cfYes">بله، حذف شود</button><button class="btn btn-outline" id="cfNo">لغو</button></div>');
+  $('cfYes').onclick=function(){closeModal();cb();};
+  $('cfNo').onclick=closeModal;
+}
+
+/* ================= Charts (canvas) ================= */
+function prepCanvas(cv,h){
+  var w=cv.parentNode.clientWidth||600,dpr=window.devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';
+  var ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  return{ctx:ctx,w:w,h:h};
+}
+var CHART_COLORS=['#0891b2','#f59e0b','#10b981','#8b5cf6','#ef4444','#0ea5e9','#d946ef','#84cc16','#f97316','#14b8a6','#6366f1','#ec4899','#22c55e','#eab308','#64748b'];
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function barChart(cv,labels,values,opts){
+  opts=opts||{};var h=opts.height||260,p=prepCanvas(cv,h),ctx=p.ctx,w=p.w;
+  var pad={t:16,r:10,b:34,l:56};var cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+  var max=Math.max.apply(null,values.concat([1]));
+  var bg=css('--card'),tx=css('--muted'),bd=css('--border');
+  ctx.clearRect(0,0,w,h);
+  ctx.font='11px Tahoma';ctx.textAlign='center';
+  var steps=4;
+  for(var i=0;i<=steps;i++){
+    var v=max*i/steps,y=pad.t+ch-ch*i/steps;
+    ctx.strokeStyle=bd;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
+    ctx.fillStyle=tx;ctx.textAlign='left';ctx.fillText(fmt(v),pad.l-6,y+4);ctx.textAlign='center';
+  }
+  var bw=cw/values.length;
+  values.forEach(function(v,i){
+    var x=pad.l+i*bw+bw*0.18,bh=ch*(v/max),y=pad.t+ch-bh;
+    var g=ctx.createLinearGradient(0,y,0,pad.t+ch);
+    g.addColorStop(0,opts.color||'#0891b2');g.addColorStop(1,opts.color2||'#22d3ee');
+    ctx.fillStyle=g;
+    if(bh>0.5){ctx.beginPath();
+      var r=Math.min(6,bw*0.2);
+      ctx.moveTo(x,pad.t+ch);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);
+      ctx.lineTo(x+bw*0.64-r,y);ctx.quadraticCurveTo(x+bw*0.64,y,x+bw*0.64,y+r);
+      ctx.lineTo(x+bw*0.64,pad.t+ch);ctx.closePath();ctx.fill();}
+    ctx.fillStyle=tx;ctx.font='10px Tahoma';
+    ctx.fillText(labels[i],x+bw*0.32,h-12);
+  });
+}
+function lineChart(cv,labels,values,opts){
+  opts=opts||{};var h=opts.height||260,p=prepCanvas(cv,h),ctx=p.ctx,w=p.w;
+  var pad={t:16,r:14,b:34,l:56};var cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+  var max=Math.max.apply(null,values.concat([1]));
+  var bd=css('--border'),tx=css('--muted');
+  ctx.clearRect(0,0,w,h);
+  for(var i=0;i<=4;i++){
+    var y=pad.t+ch-ch*i/4;
+    ctx.strokeStyle=bd;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
+    ctx.fillStyle=tx;ctx.font='11px Tahoma';ctx.textAlign='left';ctx.fillText(fmt(max*i/4),pad.l-6,y+4);
+  }
+  function px(i){return pad.l+cw*(values.length===1?0.5:i/(values.length-1));}
+  function py(v){return pad.t+ch-ch*v/max;}
+  ctx.beginPath();
+  values.forEach(function(v,i){var x=px(i),y=py(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.strokeStyle=opts.color||'#0891b2';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.lineTo(px(values.length-1),pad.t+ch);ctx.lineTo(px(0),pad.t+ch);ctx.closePath();
+  var g=ctx.createLinearGradient(0,pad.t,0,pad.t+ch);g.addColorStop(0,'rgba(8,145,178,.28)');g.addColorStop(1,'rgba(8,145,178,0)');
+  ctx.fillStyle=g;ctx.fill();
+  values.forEach(function(v,i){
+    ctx.beginPath();ctx.arc(px(i),py(v),3.5,0,7);ctx.fillStyle=opts.color||'#0891b2';ctx.fill();
+    ctx.fillStyle=tx;ctx.font='10px Tahoma';ctx.textAlign='center';ctx.fillText(labels[i],px(i),h-12);
+  });
+}
+function donutChart(cv,items,opts){
+  opts=opts||{};var h=opts.height||240,p=prepCanvas(cv,h),ctx=p.ctx,w=p.w;
+  var cx=w/2,cy=h/2,R=Math.min(w,h)/2-8,r=R*0.62;
+  var total=sum(items,function(x){return x.value;});
+  ctx.clearRect(0,0,w,h);
+  if(!total){ctx.fillStyle=css('--muted');ctx.font='13px Tahoma';ctx.textAlign='center';ctx.fillText('داده‌ای نیست',cx,cy);return;}
+  var a=-Math.PI/2;
+  items.forEach(function(it,i){
+    var ang=it.value/total*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R,a,a+ang);ctx.closePath();
+    ctx.fillStyle=CHART_COLORS[i%CHART_COLORS.length];ctx.fill();
+    a+=ang;
+  });
+  ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fillStyle=css('--card');ctx.fill();
+  ctx.fillStyle=css('--text');ctx.font='bold 16px Tahoma';ctx.textAlign='center';ctx.fillText(fmt(total),cx,cy+2);
+  ctx.fillStyle=css('--muted');ctx.font='11px Tahoma';ctx.fillText('مجموع',cx,cy+20);
+}
+
+/* ================= Navigation ================= */
+var VIEW_TITLES={dashboard:'داشبورد',patients:'مشتریان',treatments:'عملیات و پول‌ها',daily:'گزارش روزانه',monthly:'آمار ماهانه',forecast:'پیش‌بینی',settings:'تنظیمات'};
+var currentView='dashboard';
+$('nav').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  setView(b.dataset.view);
+  $('sidebar').classList.remove('open');
+});
+function setView(v){
+  currentView=v;
+  document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('active',b.dataset.view===v);});
+  $('viewTitle').textContent=VIEW_TITLES[v];
+  render();
+}
+$('hamburger').onclick=function(){$('sidebar').classList.toggle('open');};
+$('quickAdd').onclick=function(){openTreatmentForm();};
+$('themeBtn').onclick=function(){
+  state.settings.theme=state.settings.theme==='dark'?'light':'dark';save();applyTheme();render();
+};
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',state.settings.theme);
+  $('themeBtn').textContent=state.settings.theme==='dark'?'☀️':'🌙';
+}
+
+/* ================= Render dispatcher ================= */
+function render(){
+  var today=toJalali(new Date());
+  $('todayDate').textContent=WEEK_DAYS[new Date().getDay()]+' — '+today.jd+' '+J_MONTHS[today.jm-1]+' '+today.jy;
+  $('brandName').textContent=state.settings.clinicName;
+  document.title=state.settings.clinicName+' — مدیریت مطب';
+  if(currentView==='dashboard')renderDashboard();
+  else if(currentView==='patients')renderPatients();
+  else if(currentView==='treatments')renderTreatments();
+  else if(currentView==='daily')renderDaily();
+  else if(currentView==='monthly')renderMonthly();
+  else if(currentView==='forecast')renderForecast();
+  else if(currentView==='settings')renderSettings();
+}
+
+/* ================= Dashboard ================= */
+function renderDashboard(){
+  var tj=toJalali(new Date()),tIso=todayIso();
+  var todayTs=state.treatments.filter(function(t){return t.date===tIso;});
+  var mTs=state.treatments.filter(function(t){return inMonth(t,tj.jy,tj.jm);});
+  var totalDebt=sum(state.treatments,remaining);
+  var html=
+  '<div class="cards">'+
+    card('درآمد امروز',fmtMoney(sum(todayTs,function(t){return t.paid||0;})),todayTs.length+' عملیات امروز','primary')+
+    card('مشتریان امروز',fmt(new Set(todayTs.map(function(t){return t.patientId;})).size),'نفر — '+fmt(todayTs.length)+' عملیات')+
+    card('درآمد این ماه',fmtMoney(sum(mTs,function(t){return t.paid||0;})),fmtJMonth(tj.jy,tj.jm))+
+    card('مشتریان این ماه',fmt(new Set(mTs.map(function(t){return t.patientId;})).size),fmt(mTs.length)+' عملیات ثبت‌شده')+
+    card('بدهی باقی‌مانده کل',fmtMoney(totalDebt),fmt(state.patients.length)+' مشتری ثبت‌شده')+
+  '</div>'+
+  '<div class="grid-2">'+
+    '<div class="panel"><h3>درآمد ۶ ماه اخیر</h3><div class="chart-box"><canvas id="ch6m"></canvas></div></div>'+
+    '<div class="panel"><h3>نوع عملیات این ماه</h3><div class="chart-box"><canvas id="chProc"></canvas></div><div class="legend" id="chProcLegend"></div></div>'+
+  '</div>'+
+  '<div class="panel"><h3>عملیات امروز</h3><div class="table-wrap">'+
+    (todayTs.length? treatmentTable(todayTs,false) : '<div class="empty">امروز هنوز عملیاتی ثبت نشده است</div>')+
+  '</div></div>';
+  $('view').innerHTML=html;
+  var months=[],vals=[];
+  for(var i=5;i>=0;i--){
+    var m=tj.jm-i,y=tj.jy;while(m<1){m+=12;y--;}
+    var ts=state.treatments.filter(function(t){return inMonth(t,y,m);});
+    months.push(J_MONTHS[m-1]);vals.push(sum(ts,function(t){return t.paid||0;}));
+  }
+  barChart($('ch6m'),months,vals);
+  var byProc={};
+  mTs.forEach(function(t){byProc[t.procedureId]=(byProc[t.procedureId]||0)+(t.price||0);});
+  var items=Object.keys(byProc).map(function(k){return{name:procName(k),value:byProc[k]};}).sort(function(a,b){return b.value-a.value;}).slice(0,8);
+  donutChart($('chProc'),items);
+  $('chProcLegend').innerHTML=items.map(function(it,i){return '<span><i style="background:'+CHART_COLORS[i%CHART_COLORS.length]+'"></i>'+esc(it.name)+'</span>';}).join('');
+}
+function card(title,val,sub,cls){
+  return '<div class="card '+(cls||'')+'"><h3>'+title+'</h3><div class="stat-value">'+val+'</div><div class="stat-sub">'+sub+'</div></div>';
+}
+function treatmentTable(ts,withActions){
+  var rows=ts.slice().sort(function(a,b){return b.date<a.date?-1:1;}).map(function(t){
+    var st=statusOf(t);
+    return '<tr><td>'+fmtJShort(t.date)+'</td><td>'+esc(patientName(t.patientId))+'</td><td>'+esc(procName(t.procedureId))+'</td>'+
+      '<td>'+(t.teeth?esc(t.teeth):'—')+'</td><td>'+fmt(t.price)+'</td><td>'+fmt(t.paid||0)+'</td>'+
+      '<td style="color:'+(remaining(t)>0?'var(--danger)':'var(--success)')+';font-weight:700">'+fmt(remaining(t))+'</td>'+
+      '<td><span class="badge '+st.cls+'">'+st.txt+'</span></td>'+
+      (withActions?
+      '<td><button class="btn btn-outline btn-sm" onclick="openTreatmentForm(\''+t.id+'\')">✏️</button> '+
+      '<button class="btn btn-outline btn-sm" onclick="printReceipt(\''+t.id+'\')">🖨</button> '+
+      '<button class="btn btn-danger btn-sm" onclick="deleteTreatment(\''+t.id+'\')">🗑</button></td>':'')+
+    '</tr>';
+  }).join('');
+  return '<table><thead><tr><th>تاریخ</th><th>مشتری</th><th>نوع عمل</th><th>دندان</th><th>مبلغ</th><th>پرداختی</th><th>باقی‌مانده</th><th>وضعیت</th>'+(withActions?'<th>عملیات</th>':'')+'</tr></thead>'+
+    '<tbody>'+rows+'</tbody>'+
+    '<tfoot><tr><td colspan="4">مجموع</td><td>'+fmt(sum(ts,function(t){return t.price||0;}))+'</td><td>'+fmt(sum(ts,function(t){return t.paid||0;}))+'</td><td>'+fmt(sum(ts,remaining))+'</td><td colspan="'+(withActions?2:1)+'"></td></tr></tfoot></table>';
+}
+
+/* ================= Patients ================= */
+var patientSearch='';
+function renderPatients(){
+  var list=state.patients.slice();
+  if(patientSearch)list=list.filter(function(p){return p.name.indexOf(patientSearch)>-1||(p.phone||'').indexOf(patientSearch)>-1;});
+  list.sort(function(a,b){return a.name<b.name?-1:1;});
+  var rows=list.map(function(p){
+    var tot=patientTotals(p.id);
+    return '<tr><td><b>'+esc(p.name)+'</b></td><td>'+esc(p.phone||'—')+'</td>'+
+    '<td>'+(p.gender==='m'?'♂ مرد':p.gender==='f'?'♀ زن':'—')+'</td><td>'+(p.age||'—')+'</td>'+
+    '<td>'+fmt(tot.count)+'</td><td>'+fmt(tot.paid)+'</td>'+
+    '<td style="color:'+(tot.debt>0?'var(--danger)':'var(--success)')+';font-weight:700">'+fmt(tot.debt)+'</td>'+
+    '<td><button class="btn btn-outline btn-sm" onclick="openPatientDetail(\''+p.id+'\')">👁 جزئیات</button> '+
+    '<button class="btn btn-outline btn-sm" onclick="openPatientForm(\''+p.id+'\')">✏️</button> '+
+    '<button class="btn btn-danger btn-sm" onclick="deletePatient(\''+p.id+'\')">🗑</button></td></tr>';
+  }).join('');
+  $('view').innerHTML=
+  '<div class="panel">'+
+    '<div class="filters">'+
+      '<input class="search-box" id="pSearch" placeholder="جستجوی نام یا تیلفون..." value="'+esc(patientSearch)+'">'+
+      '<button class="btn btn-primary" onclick="openPatientForm()">＋ مشتری جدید</button>'+
+      '<span style="color:var(--muted);font-size:13px;margin-right:auto">'+fmt(state.patients.length)+' مشتری</span>'+
+    '</div>'+
+    '<div class="table-wrap">'+(list.length?
+      '<table><thead><tr><th>نام</th><th>تیلفون</th><th>جنسیت</th><th>سن</th><th>تعداد عمل</th><th>کل پرداختی</th><th>بدهی</th><th>عملیات</th></tr></thead><tbody>'+rows+'</tbody></table>'
+      :'<div class="empty">هنوز مشتری ثبت نشده است</div>')+
+    '</div>'+
+  '</div>';
+  $('pSearch').oninput=function(){patientSearch=this.value;var v=this.value;renderPatients();$('pSearch').focus();$('pSearch').setSelectionRange(v.length,v.length);};
+}
+function openPatientForm(id){
+  var p=id?state.patients.find(function(x){return x.id===id;}):null;
+  openModal('<h3>'+(p?'ویرایش مشتری':'مشتری جدید')+'</h3>'+
+  '<form id="pf"><div class="form-grid">'+
+    '<div class="field full"><label>نام کامل *</label><input name="name" required value="'+esc(p?p.name:'')+'"></div>'+
+    '<div class="field"><label>تیلفون</label><input name="phone" value="'+esc(p?p.phone:'')+'"></div>'+
+    '<div class="field"><label>سن</label><input name="age" type="number" min="0" max="120" value="'+(p&&p.age?p.age:'')+'"></div>'+
+    '<div class="field"><label>جنسیت</label><select name="gender"><option value="">—</option><option value="m"'+(p&&p.gender==='m'?' selected':'')+'>مرد</option><option value="f"'+(p&&p.gender==='f'?' selected':'')+'>زن</option></select></div>'+
+    '<div class="field full"><label>یادداشت</label><textarea name="notes" rows="2">'+esc(p?p.notes:'')+'</textarea></div>'+
+  '</div><div class="modal-actions"><button class="btn btn-primary" type="submit">ذخیره</button><button type="button" class="btn btn-outline" onclick="closeModal()">لغو</button></div></form>');
+  $('pf').onsubmit=function(e){
+    e.preventDefault();
+    var f=new FormData(this),data={name:f.get('name').trim(),phone:f.get('phone').trim(),age:f.get('age')?+f.get('age'):null,gender:f.get('gender'),notes:f.get('notes').trim()};
+    if(p)Object.assign(p,data);
+    else state.patients.push(Object.assign({id:uid(),createdAt:todayIso()},data));
+    save();closeModal();toast('مشتری ذخیره شد','ok');render();
+  };
+}
+function deletePatient(id){
+  confirmBox('این مشتری و تمام عملیات او حذف شود؟',function(){
+    state.patients=state.patients.filter(function(p){return p.id!==id;});
+    state.treatments=state.treatments.filter(function(t){return t.patientId!==id;});
+    save();toast('حذف شد','ok');render();
+  });
+}
+function openPatientDetail(id){
+  var p=state.patients.find(function(x){return x.id===id;});if(!p)return;
+  var ts=state.treatments.filter(function(t){return t.patientId===id;});
+  var tot=patientTotals(id);
+  openModal('<h3>👤 '+esc(p.name)+'</h3>'+
+  '<div class="cards" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:14px">'+
+    '<div class="card"><h3>تعداد عمل</h3><div class="stat-value">'+fmt(tot.count)+'</div></div>'+
+    '<div class="card"><h3>کل پرداختی</h3><div class="stat-value" style="font-size:17px">'+fmtMoney(tot.paid)+'</div></div>'+
+    '<div class="card"><h3>بدهی باقی</h3><div class="stat-value" style="font-size:17px;color:'+(tot.debt?'var(--danger)':'var(--success)')+'">'+fmtMoney(tot.debt)+'</div></div>'+
+  '</div>'+
+  (p.phone||p.age||p.notes?'<p style="font-size:13px;color:var(--muted);margin-bottom:10px">'+[p.phone?'📞 '+esc(p.phone):'',p.age?'سن: '+p.age:'',p.notes?esc(p.notes):''].filter(Boolean).join(' — ')+'</p>':'')+
+  '<div class="table-wrap" style="max-height:260px;overflow-y:auto">'+(ts.length?treatmentTable(ts,false):'<div class="empty">عملیاتی ثبت نشده</div>')+'</div>'+
+  '<div class="modal-actions"><button class="btn btn-primary" onclick="closeModal();openTreatmentForm(null,\''+id+'\')">＋ ثبت عمل برای این مشتری</button><button class="btn btn-outline" onclick="closeModal()">بستن</button></div>');
+}
+
+/* ================= Treatments ================= */
+function openTreatmentForm(id,presetPatient){
+  if(!state.patients.length){toast('اول یک مشتری ثبت کنید','err');openPatientForm();return;}
+  var t=id?state.treatments.find(function(x){return x.id===id;}):null;
+  var tj=toJalali(new Date());
+  var y=t?isoToJalali(t.date).jy:tj.jy,m=t?isoToJalali(t.date).jm:tj.jm,d=t?isoToJalali(t.date).jd:tj.jd;
+  var opts=state.patients.map(function(p){return '<option value="'+p.id+'"'+((t?t.patientId:presetPatient)===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
+  var procs=state.procedures.map(function(pr){return '<option value="'+pr.id+'" data-price="'+pr.price+'"'+(t&&t.procedureId===pr.id?' selected':'')+'>'+esc(pr.name)+'</option>';}).join('');
+  var yearOpts='';for(var yy=tj.jy+1;yy>=tj.jy-15;yy--)yearOpts+='<option value="'+yy+'"'+(yy===y?' selected':'')+'>'+yy+'</option>';
+  var monthOpts=J_MONTHS.map(function(mn,i){return '<option value="'+(i+1)+'"'+(i+1===m?' selected':'')+'>'+mn+'</option>';}).join('');
+  var dayOpts='';for(var dd=1;dd<=31;dd++)dayOpts+='<option value="'+dd+'"'+(dd===d?' selected':'')+'>'+dd+'</option>';
+  openModal('<h3>'+(t?'ویرایش عملیات':'ثبت عمل جدید')+'</h3>'+
+  '<form id="tf"><div class="form-grid">'+
+    '<div class="field"><label>مشتری *</label><select name="patientId" required>'+opts+'</select></div>'+
+    '<div class="field"><label>نوع عمل *</label><select name="procedureId" id="tfProc" required>'+procs+'</select></div>'+
+    '<div class="field full"><label>تاریخ (شمسی)</label><div class="date-row"><select name="jy">'+yearOpts+'</select><select name="jm">'+monthOpts+'</select><select name="jd">'+dayOpts+'</select></div></div>'+
+    '<div class="field"><label>شماره دندان (اختیاری)</label><input name="teeth" placeholder="مثلاً: 16، 24، 36" value="'+esc(t?t.teeth:'')+'"></div>'+
+    '<div class="field"><label>مبلغ کل *</label><input name="price" id="tfPrice" type="number" min="0" required value="'+(t?t.price:'')+'"></div>'+
+    '<div class="field full"><label>مبلغ پرداخت‌شده</label><input name="paid" type="number" min="0" value="'+(t?t.paid||0:0)+'"></div>'+
+    '<div class="field full"><label>یادداشت</label><textarea name="notes" rows="2">'+esc(t?t.notes:'')+'</textarea></div>'+
+  '</div>'+
+  '<p id="tfRemain" style="margin-top:10px;font-size:14px"></p>'+
+  '<div class="modal-actions"><button class="btn btn-primary" type="submit">ذخیره</button><button type="button" class="btn btn-outline" onclick="closeModal()">لغو</button></div></form>');
+  function updRemain(){
+    var pr=+$('tfPrice').value||0,paid=+document.querySelector('#tf [name=paid]').value||0;
+    var rem=Math.max(0,pr-paid);
+    $('tfRemain').innerHTML=rem>0?'باقی‌مانده برای این عمل: <b style="color:var(--danger)">'+fmtMoney(rem)+'</b>':'<b style="color:var(--success)">کامل پرداخت شده ✔</b>';
+  }
+  $('tfProc').onchange=function(){
+    var opt=this.selectedOptions[0];if(opt&&!$('tfPrice').value)$('tfPrice').value=opt.dataset.price;updRemain();
+  };
+  $('tfPrice').oninput=updRemain;
+  document.querySelector('#tf [name=paid]').oninput=updRemain;
+  updRemain();
+  $('tf').onsubmit=function(e){
+    e.preventDefault();
+    var f=new FormData(this);
+    var jy=+f.get('jy'),jm=+f.get('jm');
+    var jd=Math.min(+f.get('jd'),jMonthLength(jy,jm));
+    var data={patientId:f.get('patientId'),procedureId:f.get('procedureId'),date:jalaliToIso(jy,jm,jd),teeth:f.get('teeth').trim(),price:+f.get('price')||0,paid:Math.min(+f.get('paid')||0,+f.get('price')||0),notes:f.get('notes').trim()};
+    if(t)Object.assign(t,data);
+    else state.treatments.push(Object.assign({id:uid()},data));
+    save();closeModal();toast('عملیات ذخیره شد','ok');render();
+  };
+}
+function deleteTreatment(id){
+  confirmBox('این عملیات حذف شود؟',function(){
+    state.treatments=state.treatments.filter(function(t){return t.id!==id;});
+    save();toast('حذف شد','ok');render();
+  });
+}
+var trFilter={range:'all',patient:'',procedure:'',status:''};
+function renderTreatments(){
+  var tj=toJalali(new Date());
+  var ts=state.treatments.slice();
+  if(trFilter.range==='today')ts=ts.filter(function(t){return t.date===todayIso();});
+  else if(trFilter.range==='month')ts=ts.filter(function(t){return inMonth(t,tj.jy,tj.jm);});
+  else if(trFilter.range==='last30'){
+    var cut=new Date();cut.setDate(cut.getDate()-30);var cutIso=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
+    ts=ts.filter(function(t){return t.date>=cutIso;});
+  }
+  if(trFilter.patient)ts=ts.filter(function(t){return t.patientId===trFilter.patient;});
+  if(trFilter.procedure)ts=ts.filter(function(t){return t.procedureId===trFilter.procedure;});
+  if(trFilter.status)ts=ts.filter(function(t){return statusOf(t).cls===trFilter.status;});
+  var pOpts=state.patients.map(function(p){return '<option value="'+p.id+'"'+(trFilter.patient===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
+  var prOpts=state.procedures.map(function(p){return '<option value="'+p.id+'"'+(trFilter.procedure===p.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
+  $('view').innerHTML=
+  '<div class="panel">'+
+    '<div class="filters">'+
+      '<select id="fRange"><option value="all"'+(trFilter.range==='all'?' selected':'')+'>همه زمان‌ها</option><option value="today"'+(trFilter.range==='today'?' selected':'')+'>امروز</option><option value="month"'+(trFilter.range==='month'?' selected':'')+'>این ماه</option><option value="last30"'+(trFilter.range==='last30'?' selected':'')+'>۳۰ روز اخیر</option></select>'+
+      '<select id="fPatient"><option value="">همه مشتریان</option>'+pOpts+'</select>'+
+      '<select id="fProc"><option value="">همه عمل‌ها</option>'+prOpts+'</select>'+
+      '<select id="fStatus"><option value="">همه وضعیت‌ها</option><option value="ok"'+(trFilter.status==='ok'?' selected':'')+'>پرداخت شده</option><option value="part"'+(trFilter.status==='part'?' selected':'')+'>نیمه‌پرداخت</option><option value="no"'+(trFilter.status==='no'?' selected':'')+'>پرداخت نشده</option></select>'+
+      '<button class="btn btn-outline btn-sm" onclick="printTreatments()">🖨 چاپ گزارش</button>'+
+      '<button class="btn btn-primary" style="margin-right:auto" onclick="openTreatmentForm()">＋ ثبت عمل</button>'+
+    '</div>'+
+    '<div class="table-wrap">'+(ts.length?treatmentTable(ts,true):'<div class="empty">نتیجه‌ای یافت نشد</div>')+'</div>'+
+  '</div>';
+  $('fRange').onchange=function(){trFilter.range=this.value;renderTreatments();};
+  $('fPatient').onchange=function(){trFilter.patient=this.value;renderTreatments();};
+  $('fProc').onchange=function(){trFilter.procedure=this.value;renderTreatments();};
+  $('fStatus').onchange=function(){trFilter.status=this.value;renderTreatments();};
+}
+
+/* ================= Daily report ================= */
+function renderDaily(){
+  var tj=toJalali(new Date());
+  var ySel='<select id="dy">'+Array.from({length:20},function(_,i){var y=tj.jy-i;return '<option value="'+y+'"'+(y===dailyY?' selected':'')+'>'+y+'</option>';}).join('')+'</select>';
+  var mSel='<select id="dm">'+J_MONTHS.map(function(mn,i){return '<option value="'+(i+1)+'"'+(i+1===dailyM?' selected':'')+'>'+mn+'</option>';}).join('')+'</select>';
+  var len=jMonthLength(dailyY,dailyM);
+  var rows='',totC=0,totP=0,totPaid=0,totRem=0;
+  for(var d=1;d<=len;d++){
+    var ts=state.treatments.filter(function(t){return inDay(t,dailyY,dailyM,d);});
+    if(!ts.length&&dailyHideEmpty)continue;
+    var c=new Set(ts.map(function(t){return t.patientId;})).size;
+    var p=sum(ts,function(t){return t.price||0;}),paid=sum(ts,function(t){return t.paid||0;}),rem=p-paid;
+    totC+=c;totP+=p;totPaid+=paid;totRem+=rem;
+    rows+='<tr><td>'+d+' '+J_MONTHS[dailyM-1]+'</td><td>'+weekDayName(jalaliToIso(dailyY,dailyM,d))+'</td><td>'+fmt(c)+'</td><td>'+fmt(ts.length)+'</td><td>'+fmt(p)+'</td><td>'+fmt(paid)+'</td><td style="color:'+(rem?'var(--danger)':'var(--success)')+'">'+fmt(rem)+'</td></tr>';
+  }
+  $('view').innerHTML=
+  '<div class="panel">'+
+    '<div class="filters">'+
+      ySel+mSel+
+      '<label style="font-size:13px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="dyHide" '+(dailyHideEmpty?'checked':'')+'> فقط روزهای دارای فعالیت</label>'+
+      '<button class="btn btn-outline btn-sm" onclick="printDaily()">🖨 چاپ</button>'+
+    '</div>'+
+    '<div class="chart-box" style="margin-bottom:16px"><canvas id="chDaily"></canvas></div>'+
+    '<div class="table-wrap">'+(rows?
+      '<table><thead><tr><th>روز</th><th>هفته</th><th>مشتری</th><th>عملیات</th><th>مبلغ کل</th><th>پرداختی</th><th>باقی‌مانده</th></tr></thead><tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="2">مجموع</td><td>'+fmt(totC)+'</td><td></td><td>'+fmt(totP)+'</td><td>'+fmt(totPaid)+'</td><td>'+fmt(totRem)+'</td></tr></tfoot></table>'
+      :'<div class="empty">در این ماه فعالیتی ثبت نشده است</div>')+'</div>'+
+  '</div>';
+  $('dy').onchange=function(){dailyY=+this.value;renderDaily();};
+  $('dm').onchange=function(){dailyM=+this.value;renderDaily();};
+  $('dyHide').onchange=function(){dailyHideEmpty=this.checked;renderDaily();};
+  var labels=[],vals=[];
+  for(var i=1;i<=len;i++){
+    var ts=state.treatments.filter(function(t){return inDay(t,dailyY,dailyM,i);});
+    labels.push(i);vals.push(sum(ts,function(t){return t.paid||0;}));
+  }
+  barChart($('chDaily'),labels,vals,{height:220});
+}
+var dailyY=toJalali(new Date()).jy,dailyM=toJalali(new Date()).jm,dailyHideEmpty=true;
+
+/* ================= Monthly stats ================= */
+var monthlyY=toJalali(new Date()).jy;
+function renderMonthly(){
+  var tj=toJalali(new Date());
+  var ySel='<select id="my">'+Array.from({length:15},function(_,i){var y=tj.jy-i;return '<option value="'+y+'"'+(y===monthlyY?' selected':'')+'>'+y+'</option>';}).join('')+'</select>';
+  var rows='',labels=[],vals=[],tC=0,tP=0,tPaid=0,tRem=0;
+  for(var m=1;m<=12;m++){
+    var ts=state.treatments.filter(function(t){return inMonth(t,monthlyY,m);});
+    var c=new Set(ts.map(function(t){return t.patientId;})).size;
+    var p=sum(ts,function(t){return t.price||0;}),paid=sum(ts,function(t){return t.paid||0;}),rem=p-paid;
+    tC+=c;tP+=p;tPaid+=paid;tRem+=rem;
+    labels.push(J_MONTHS[m-1]);vals.push(paid);
+    rows+='<tr><td>'+fmtJMonth(monthlyY,m)+'</td><td>'+fmt(c)+'</td><td>'+fmt(ts.length)+'</td><td>'+fmt(p)+'</td><td>'+fmt(paid)+'</td><td style="color:'+(rem?'var(--danger)':'var(--success)')+'">'+fmt(rem)+'</td><td>'+fmt(state.settings.monthlyGoal?Math.min(100,Math.round(paid/state.settings.monthlyGoal*100)):0)+'%</td></tr>';
+  }
+  $('view').innerHTML=
+  '<div class="panel"><div class="filters">'+ySel+'<span style="color:var(--muted);font-size:13px">هدف ماهانه: '+fmtMoney(state.settings.monthlyGoal)+' (در تنظیمات قابل تغییر)</span></div>'+
+  '<div class="chart-box" style="margin-bottom:16px"><canvas id="chMonthly"></canvas></div>'+
+  '<div class="table-wrap"><table><thead><tr><th>ماه</th><th>مشتری</th><th>عملیات</th><th>مبلغ کل</th><th>پرداختی</th><th>باقی‌مانده</th><th>رسیدن به هدف</th></tr></thead><tbody>'+rows+'</tbody>'+
+  '<tfoot><tr><td>مجموع سال</td><td>'+fmt(tC)+'</td><td></td><td>'+fmt(tP)+'</td><td>'+fmt(tPaid)+'</td><td>'+fmt(tRem)+'</td><td></td></tr></tfoot></table></div></div>';
+  $('my').onchange=function(){monthlyY=+this.value;renderMonthly();};
+  barChart($('chMonthly'),labels,vals,{height:260});
+}
+
+/* ================= Forecast ================= */
+function renderForecast(){
+  var tj=toJalali(new Date()),tIso=todayIso();
+  var dailyIncome={},dayCounts={};
+  state.treatments.forEach(function(t){dailyIncome[t.date]=(dailyIncome[t.date]||0)+(t.paid||0);});
+  var cut=new Date();cut.setDate(cut.getDate()-30);
+  var avg30=0,days=0;
+  for(var d=new Date(cut);d<=new Date();d.setDate(d.getDate()+1)){
+    var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    avg30+=dailyIncome[iso]||0;days++;
+  }
+  avg30=avg30/days;
+  var activeDays=Object.keys(dailyIncome).filter(function(k){return k>=cut.toISOString().slice(0,10)&&dailyIncome[k]>0;}).length;
+  var avgActive=activeDays?avg30*days/activeDays:0;
+  var mTs=state.treatments.filter(function(t){return inMonth(t,tj.jy,tj.jm);});
+  var monthSoFar=sum(mTs,function(t){return t.paid||0;});
+  var daysInMonth=jMonthLength(tj.jy,tj.jm),daysLeft=daysInMonth-tj.jd;
+  var projMonth=monthSoFar+avg30*daysLeft;
+  var monthlyTotals=[],mLabels=[];
+  for(var i=5;i>=0;i--){
+    var m=tj.jm-i,y=tj.jy;while(m<1){m+=12;y--;}
+    var ts=state.treatments.filter(function(t){return inMonth(t,y,m);});
+    monthlyTotals.push(sum(ts,function(t){return t.paid||0;}));
+    mLabels.push(fmtJMonth(y,m));
+  }
+  var n=monthlyTotals.length,sx=0,sy=0,sxy=0,sxx=0;
+  for(i=0;i<n;i++){sx+=i;sy+=monthlyTotals[i];sxy+=i*monthlyTotals[i];sxx+=i*i;}
+  var slope=n>1?(n*sxy-sx*sy)/(n*sxx-sx*sx):0;
+  var intercept=(sy-slope*sx)/n;
+  function lin(k){return Math.max(0,intercept+slope*k);}
+  var next3=[];
+  for(i=1;i<=3;i++){
+    var m2=tj.jm+i,y2=tj.jy;while(m2>12){m2-=12;y2++;}
+    var linF=lin(n-1+i);
+    var avgF=(sum(monthlyTotals,function(v){return v;})/n)*1.0;
+    next3.push({label:fmtJMonth(y2,m2),lin:linF,avg:avgF});
+  }
+  var trend=slope>avg30*0.5?'up':slope<0?'down':'flat';
+  var trendTxt=trend==='up'?'<span class="trend-up">📈 روند صعودی</span>':trend==='down'?'<span class="trend-down">📉 روند نزولی</span>':'➖ روند ثابت';
+  var goal=state.settings.monthlyGoal||0;
+  var goalPct=goal?Math.round(projMonth/goal*100):0;
+  var fcRows=next3.map(function(x){
+    return '<tr><td><b>'+x.label+'</b></td><td>'+fmtMoney(x.lin)+'</td><td>'+fmtMoney(x.avg)+'</td><td>'+fmtMoney((x.lin+x.avg)/2)+'</td></tr>';
+  }).join('');
+  $('view').innerHTML=
+  '<div class="cards">'+
+    card('میانگین درآمد روزانه (۳۰ روز)',fmtMoney(avg30),activeDays+' روز فعال از '+days+' روز')+
+    card('میانگین روز فعال',fmtMoney(avgActive),'در روزهایی که مطب باز بوده')+
+    card('پیش‌بینی تا پایان این ماه',fmtMoney(projMonth),goal?goalPct+'% از هدف ماهانه':fmtJMonth(tj.jy,tj.jm),goalPct>=100?'primary':'')+
+    card('درآمد ثابت این ماه (تا امروز)',fmtMoney(monthSoFar),fmt(new Set(mTs.map(function(t){return t.patientId;})).size)+' مشتری')+
+  '</div>'+
+  '<div class="grid-2">'+
+    '<div class="panel"><h3>پیش‌بینی ۳ ماه آینده</h3>'+
+      '<table><thead><tr><th>ماه</th><th>بر اساس روند</th><th>بر اساس میانگین</th><th>تقریبی نهایی</th></tr></thead><tbody>'+fcRows+'</tbody></table>'+
+      '<p style="font-size:12px;color:var(--muted);margin-top:10px">پیش‌بینی بر اساس درآمد ۶ ماه گذشته و روند رشد/کاهش محاسبه می‌شود. دقت آن به ثبات کار مطب بستگی دارد.</p>'+
+    '</div>'+
+    '<div class="panel"><h3>تحلیل روند</h3>'+
+      '<div class="fc-item"><span>روند کلی</span><b>'+trendTxt+'</b></div>'+
+      '<div class="fc-item"><span>تغییر ماهانه تقریبی</span><b class="'+(slope>=0?'trend-up':'trend-down')+'">'+(slope>=0?'+':'')+fmt(slope)+' '+esc(state.settings.currency)+'</b></div>'+
+      '<div class="fc-item"><span>هدف ماهانه</span><b>'+fmtMoney(goal)+'</b></div>'+
+      '<div class="fc-item"><span>پیش‌بینی این ماه نسبت به هدف</span><b class="'+(goalPct>=100?'trend-up':goalPct>0?'trend-down':'')+'">'+(goal?goalPct+'%':'—')+'</b></div>'+
+      '<div class="fc-item"><span>بدهی باقی‌مانده مشتریان</span><b style="color:var(--danger)">'+fmtMoney(sum(state.treatments,remaining))+'</b></div>'+
+      '<div class="fc-item"><span>اگر کل بدهی وصول شود، این ماه</span><b style="color:var(--success)">'+fmtMoney(projMonth+sum(state.treatments,remaining))+'</b></div>'+
+    '</div>'+
+  '</div>'+
+  '<div class="panel"><h3>روند درآمد و پیش‌بینی</h3><div class="chart-box"><canvas id="chFc"></canvas></div>'+
+  '<div class="legend"><span><i style="background:#0891b2"></i> واقعی</span><span><i style="background:#f59e0b"></i> پیش‌بینی (روند)</span></div></div>';
+  var fLabels=mLabels.slice(),fVals=monthlyTotals.slice();
+  for(i=1;i<=3;i++){fLabels.push('پیش‌بینی '+i);fVals.push(lin(n-1+i));}
+  var colors=[];
+  for(i=0;i<n;i++)colors.push('#0891b2');
+  for(i=n;i<fVals.length;i++)colors.push('#f59e0b');
+  barChartMulti($('chFc'),fLabels,fVals,colors);
+}
+function barChartMulti(cv,labels,values,colors){
+  var h=260,p=prepCanvas(cv,h),ctx=p.ctx,w=p.w;
+  var pad={t:16,r:10,b:34,l:56};var cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+  var max=Math.max.apply(null,values.concat([1]));
+  var bd=css('--border'),tx=css('--muted');
+  ctx.clearRect(0,0,w,h);
+  for(var i=0;i<=4;i++){
+    var y=pad.t+ch-ch*i/4;
+    ctx.strokeStyle=bd;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();
+    ctx.fillStyle=tx;ctx.font='11px Tahoma';ctx.textAlign='left';ctx.fillText(fmt(max*i/4),pad.l-6,y+4);
+  }
+  var bw=cw/values.length;
+  values.forEach(function(v,i){
+    var x=pad.l+i*bw+bw*0.15,bh=ch*(v/max),yy=pad.t+ch-bh;
+    ctx.fillStyle=colors[i];
+    if(bh>0.5)ctx.fillRect(x,yy,bw*0.7,bh);
+    ctx.fillStyle=tx;ctx.font='9px Tahoma';ctx.textAlign='center';
+    ctx.fillText(labels[i],x+bw*0.35,h-12);
+  });
+}
+
+/* ================= Settings ================= */
+function renderSettings(){
+  var s=state.settings;
+  var currs=['افغانی','تومان','دلار','یورو','روپیه پاکستانی','درهم'];
+  var procRows=state.procedures.map(function(p,i){
+    return '<tr><td>'+fmt(i+1)+'</td><td>'+esc(p.name)+'</td><td>'+fmt(p.price)+'</td>'+
+    '<td><button class="btn btn-outline btn-sm" onclick="openProcForm(\''+p.id+'\')">✏️</button> '+
+    '<button class="btn btn-danger btn-sm" onclick="deleteProc(\''+p.id+'\')">🗑</button></td></tr>';
+  }).join('');
+  $('view').innerHTML=
+  '<div class="grid-2">'+
+  '<div class="panel"><h3>معلومات مطب</h3><form id="sf"><div class="form-grid">'+
+    '<div class="field full"><label>نام مطب / شفاخانه</label><input name="clinicName" value="'+esc(s.clinicName)+'"></div>'+
+    '<div class="field"><label>نام داکتر</label><input name="doctorName" value="'+esc(s.doctorName)+'"></div>'+
+    '<div class="field"><label>تیلفون</label><input name="phone" value="'+esc(s.phone)+'"></div>'+
+    '<div class="field full"><label>آدرس</label><input name="address" value="'+esc(s.address)+'"></div>'+
+    '<div class="field"><label>واحد پول</label><select name="currency">'+currs.map(function(c){return '<option'+(c===s.currency?' selected':'')+'>'+c+'</option>';}).join('')+'</select></div>'+
+    '<div class="field"><label>هدف عایدی ماهانه</label><input name="monthlyGoal" type="number" min="0" value="'+s.monthlyGoal+'"></div>'+
+  '</div><div class="modal-actions"><button class="btn btn-primary" type="submit">ذخیره تنظیمات</button></div></form></div>'+
+  '<div class="panel"><h3>پشتیبان‌گیری و امنیت داده</h3>'+
+    '<div class="set-row"><span>ذخیره نسخه پشتیبان (فایل)</span><button class="btn btn-primary btn-sm" onclick="exportData()">⬇️ گرفتن پشتیبان</button></div>'+
+    '<div class="set-row"><span>بازیابی از فایل پشتیبان</span><button class="btn btn-outline btn-sm" onclick="$(\'importFile\').click()">⬆️ بازیابی</button><input type="file" id="importFile" accept=".json" style="display:none"></div>'+
+    '<div class="set-row"><span>بارگذاری داده نمونه (برای آزمایش برنامه)</span><button class="btn btn-outline btn-sm" onclick="loadSample()">🧪 داده نمونه</button></div>'+
+    '<div class="set-row"><span>حذف کامل تمام داده‌ها</span><button class="btn btn-danger btn-sm" onclick="resetAll()">🗑 پاک‌سازی کامل</button></div>'+
+    '<p style="font-size:12px;color:var(--muted);margin-top:12px">تمام معلومات فقط در حافظه همین دستگاه (مرورگر) ذخیره می‌شود. حتماً هر چند وقت یک‌بار نسخه پشتیبان بگیرید.</p>'+
+  '</div>'+
+  '</div>'+
+  '<div class="panel"><h3>انواع عملیات و قیمت‌ها ('+fmt(state.procedures.length)+' نوع)</h3>'+
+    '<div class="filters"><button class="btn btn-primary btn-sm" onclick="openProcForm()">＋ نوع عمل جدید</button></div>'+
+    '<div class="table-wrap"><table><thead><tr><th>#</th><th>نوع عمل</th><th>قیمت پیش‌فرض</th><th>عملیات</th></tr></thead><tbody>'+procRows+'</tbody></table></div>'+
+  '</div>';
+  $('sf').onsubmit=function(e){
+    e.preventDefault();
+    var f=new FormData(this);
+    Object.assign(state.settings,{clinicName:f.get('clinicName').trim()||'مطب دندان‌پزشکی',doctorName:f.get('doctorName').trim(),phone:f.get('phone').trim(),address:f.get('address').trim(),currency:f.get('currency'),monthlyGoal:+f.get('monthlyGoal')||0});
+    save();toast('تنظیمات ذخیره شد','ok');render();
+  };
+  $('importFile').onchange=function(){
+    var file=this.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(reader.result);
+        if(!data||!Array.isArray(data.patients)||!Array.isArray(data.treatments))throw new Error('bad');
+        confirmBox('داده‌های فعلی با فایل پشتیبان جایگزین شود؟',function(){
+          state=data;save();toast('بازیابی انجام شد','ok');setView('dashboard');
+        });
+      }catch(e){toast('فایل پشتیبان معتبر نیست','err');}
+    };
+    reader.readAsText(file);
+  };
+}
+function openProcForm(id){
+  var p=id?state.procedures.find(function(x){return x.id===id;}):null;
+  openModal('<h3>'+(p?'ویرایش نوع عمل':'نوع عمل جدید')+'</h3>'+
+  '<form id="prf"><div class="form-grid">'+
+    '<div class="field full"><label>نام عمل *</label><input name="name" required value="'+esc(p?p.name:'')+'"></div>'+
+    '<div class="field full"><label>قیمت پیش‌فرض</label><input name="price" type="number" min="0" value="'+(p?p.price:0)+'"></div>'+
+  '</div><div class="modal-actions"><button class="btn btn-primary" type="submit">ذخیره</button><button type="button" class="btn btn-outline" onclick="closeModal()">لغو</button></div></form>');
+  $('prf').onsubmit=function(e){
+    e.preventDefault();
+    var f=new FormData(this),data={name:f.get('name').trim(),price:+f.get('price')||0};
+    if(p)Object.assign(p,data);else state.procedures.push(Object.assign({id:uid()},data));
+    save();closeModal();toast('ذخیره شد','ok');render();
+  };
+}
+function deleteProc(id){
+  confirmBox('این نوع عمل حذف شود؟ (عملیات ثبت‌شده قبلی حذف نمی‌شوند)',function(){
+    state.procedures=state.procedures.filter(function(p){return p.id!==id;});
+    save();toast('حذف شد','ok');render();
+  });
+}
+function exportData(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='dental-backup-'+todayIso()+'.json';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  toast('پشتیبان دانلود شد','ok');
+}
+function resetAll(){
+  confirmBox('تمام مشتریان، عملیات و تنظیمات برای همیشه حذف شود؟ این کار بازگشت‌پذیر نیست!',function(){
+    state=defaultState();save();toast('همه داده‌ها پاک شد','ok');setView('dashboard');
+  });
+}
+function loadSample(){
+  confirmBox('داده نمونه به داده‌های فعلی اضافه شود؟',function(){
+    var names=['احمد کریمی','مریم نوری','عبدالله رحیمی','فاطمه احمدی','محمد نظری','زهرا سلطانی','نورالله جعفری','لیلا حسینی','بشیر امانی','ساکونا یوسفی','حمیدالله شریفی','نرگس صادقی'];
+    var added=[];
+    names.forEach(function(n){
+      var p={id:uid(),name:n,phone:'07'+Math.floor(10000000+Math.random()*89999999),gender:Math.random()>0.5?'m':'f',age:10+Math.floor(Math.random()*55),notes:'',createdAt:todayIso()};
+      state.patients.push(p);added.push(p);
+    });
+    var tj=toJalali(new Date());
+    for(var back=75;back>=0;back--){
+      var dd=new Date();dd.setDate(dd.getDate()-back);
+      var nOps=Math.random()<0.35?0:1+Math.floor(Math.random()*3);
+      for(var o=0;o<nOps;o++){
+        var pat=added[Math.floor(Math.random()*added.length)];
+        var pr=state.procedures[Math.floor(Math.random()*state.procedures.length)];
+        var price=pr.price*(0.8+Math.random()*0.5);
+        var paid=Math.random()<0.6?price:Math.random()<0.5?price*0.5:0;
+        var iso=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');
+        state.treatments.push({id:uid(),patientId:pat.id,procedureId:pr.id,date:iso,teeth:String(11+Math.floor(Math.random()*42)),price:Math.round(price),paid:Math.round(paid),notes:''});
+      }
+    }
+    save();toast('داده نمونه اضافه شد','ok');setView('dashboard');
+  });
+}
+
+/* ================= Print ================= */
+function printHeader(title){
+  var s=state.settings;
+  return '<div style="text-align:center;margin-bottom:14px"><h2 style="margin:0">'+esc(s.clinicName)+'</h2>'+
+  (s.doctorName?'<div>داکتر '+esc(s.doctorName)+'</div>':'')+
+  (s.phone?'<div>تیلفون: '+esc(s.phone)+'</div>':'')+
+  '<h3 style="margin-top:8px">'+title+'</h3><div style="font-size:12px">تاریخ چاپ: '+fmtJ(todayIso())+'</div></div>';
+}
+function printReceipt(id){
+  var t=state.treatments.find(function(x){return x.id===id;});if(!t)return;
+  var st=statusOf(t);
+  $('print-area').innerHTML=printHeader('رسید پرداخت')+
+  '<table style="margin-top:10px">'+
+  '<tr><th>مشتری</th><td>'+esc(patientName(t.patientId))+'</td></tr>'+
+  '<tr><th>تاریخ</th><td>'+fmtJ(t.date)+'</td></tr>'+
+  '<tr><th>نوع عمل</th><td>'+esc(procName(t.procedureId))+'</td></tr>'+
+  (t.teeth?'<tr><th>دندان</th><td>'+esc(t.teeth)+'</td></tr>':'')+
+  '<tr><th>مبلغ کل</th><td>'+fmtMoney(t.price)+'</td></tr>'+
+  '<tr><th>پرداخت‌شده</th><td>'+fmtMoney(t.paid||0)+'</td></tr>'+
+  '<tr><th>باقی‌مانده</th><td>'+fmtMoney(remaining(t))+'</td></tr>'+
+  '<tr><th>وضعیت</th><td>'+st.txt+'</td></tr>'+
+  (t.notes?'<tr><th>یادداشت</th><td>'+esc(t.notes)+'</td></tr>':'')+
+  '</table><p style="margin-top:26px;font-size:12px">امضای مطب: ......................</p>';
+  window.print();
+}
+function printTreatments(){
+  var ts=state.treatments.slice();
+  $('print-area').innerHTML=printHeader('گزارش عملیات و پرداخت‌ها')+
+  '<table><thead><tr><th>تاریخ</th><th>مشتری</th><th>نوع عمل</th><th>مبلغ</th><th>پرداختی</th><th>باقی</th></tr></thead><tbody>'+
+  ts.sort(function(a,b){return a.date<b.date?-1:1;}).map(function(t){
+    return '<tr><td>'+fmtJShort(t.date)+'</td><td>'+esc(patientName(t.patientId))+'</td><td>'+esc(procName(t.procedureId))+'</td><td>'+fmt(t.price)+'</td><td>'+fmt(t.paid||0)+'</td><td>'+fmt(remaining(t))+'</td></tr>';
+  }).join('')+'</tbody>'+
+  '<tfoot><tr><td colspan="3">مجموع</td><td>'+fmt(sum(ts,function(t){return t.price||0;}))+'</td><td>'+fmt(sum(ts,function(t){return t.paid||0;}))+'</td><td>'+fmt(sum(ts,remaining))+'</td></tr></tfoot></table>';
+  window.print();
+}
+function printDaily(){
+  var ts=state.treatments.filter(function(t){return inMonth(t,dailyY,dailyM);});
+  $('print-area').innerHTML=printHeader('گزارش ماه '+fmtJMonth(dailyY,dailyM))+
+  '<table><thead><tr><th>مشتری</th><th>عملیات</th><th>مبلغ</th><th>پرداختی</th><th>باقی</th></tr></thead><tbody>'+
+  ts.sort(function(a,b){return a.date<b.date?-1:1;}).map(function(t){
+    return '<tr><td>'+fmtJShort(t.date)+' — '+esc(patientName(t.patientId))+'</td><td>'+esc(procName(t.procedureId))+'</td><td>'+fmt(t.price)+'</td><td>'+fmt(t.paid||0)+'</td><td>'+fmt(remaining(t))+'</td></tr>';
+  }).join('')+'</tbody>'+
+  '<tfoot><tr><td colspan="2">مجموع</td><td>'+fmt(sum(ts,function(t){return t.price||0;}))+'</td><td>'+fmt(sum(ts,function(t){return t.paid||0;}))+'</td><td>'+fmt(sum(ts,remaining))+'</td></tr></tfoot></table>';
+  window.print();
+}
+
+/* ================= Init ================= */
+load();
+render();
+window.addEventListener('resize',function(){render();});
+</script>
+</body>
+</html>
