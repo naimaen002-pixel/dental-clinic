@@ -1,0 +1,47 @@
+:root{--bg:#0f1512;--card:#18211b;--card2:#202c24;--ink:#edf3ec;--muted:#a4b0a5;--line:#314238;--accent:#55d99a;--accent2:#173f2d;--danger:#ff9292;--shadow:0 12px 35px #0003}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top right,#1b3b2b 0,transparent 38%),var(--bg);color:var(--ink);font:15px/1.8 Tahoma,Arial,sans-serif;min-height:100vh}
+.hero{max-width:1100px;margin:auto;padding:30px 22px 18px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.hero h1{margin:0;color:var(--accent);font-size:28px;letter-spacing:-.5px}
+.hero p{margin:5px 0 0;color:var(--muted)}
+.offline-badge{background:var(--accent2);color:var(--accent);border:1px solid #55d99a55;padding:7px 12px;border-radius:30px;white-space:nowrap;font-size:12px}
+main{max-width:1100px;margin:auto;padding:0 18px 25px}
+.card{background:linear-gradient(145deg,#1c2820ee,#141d17ee);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.drop{border:2px dashed #416553;border-radius:14px;padding:30px 18px;text-align:center;cursor:pointer;transition:.2s;background:#55d99a05}
+.drop:hover,.drop.over,.drop:focus{border-color:var(--accent);background:#55d99a12;outline:none}
+.drop b{display:block;font-size:18px;margin-bottom:5px}
+.drop small{color:var(--muted)}
+.file-info{margin:12px 0 0;color:var(--muted);font-size:13px;min-height:24px}
+.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:18px}
+label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px}
+input,select,button,textarea{font:inherit}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#101712;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px #55d99a20}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+button{border:1px solid var(--line);border-radius:9px;background:var(--card2);color:var(--ink);padding:9px 16px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#092217;font-weight:bold}
+button.danger{color:var(--danger);border-color:#ff929255}
+button.small{padding:5px 10px;font-size:12px}
+.hint{color:var(--muted);font-size:12px;margin:12px 0 0}
+#desktopHint{color:#f4cf7a}
+.progress-card b{display:block;margin-bottom:10px}
+progress{width:100%;height:12px;accent-color:var(--accent)}
+#status{color:var(--muted);font-size:13px;margin-top:8px;min-height:24px}
+#status.err,.page-error{color:var(--danger)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:4px 0 16px}
+.page{border:1px solid var(--line);border-radius:14px;margin-bottom:13px;overflow:hidden;background:#141d17}
+.page-head{padding:10px 14px;background:#ffffff06;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.page-title{font-weight:bold;color:var(--accent)}
+.confidence{color:var(--muted);font-size:12px;margin-right:8px}
+.page-tools{display:flex;gap:6px;flex-wrap:wrap}
+.page-text{display:block;width:100%;min-height:170px;resize:vertical;border:0;border-top:1px solid var(--line);border-radius:0;background:#101712;color:var(--ink);padding:15px;line-height:2;outline:none}
+.page-error{padding:8px 14px;font-size:12px;background:#ff929210}
+footer{max-width:1100px;margin:0 auto;padding:0 22px 25px;color:var(--muted);font-size:12px;text-align:center}
+#msg{position:fixed;bottom:18px;left:18px;max-width:min(420px,90vw);background:var(--accent);color:#092217;padding:11px 18px;border-radius:11px;font-size:14px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9;box-shadow:var(--shadow)}
+#msg.show{opacity:1;transform:translateY(0)}
+#msg.err{background:#7e3035;color:#fff}
+[hidden]{display:none!important}
+@media(max-width:850px){.settings{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{align-items:flex-start;flex-direction:column}.offline-badge{white-space:normal}}
+@media(max-width:520px){.settings{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:14px}.hero h1{font-size:23px}}

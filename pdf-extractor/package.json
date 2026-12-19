@@ -1,0 +1,16 @@
+{
+  "name": "pdf-text-extractor-offline-build",
+  "version": "2.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/renderer.test.js",
+    "build:win": "node build-win.js"
+  },
+  "devDependencies": {
+    "@electron/asar": "3.4.1",
+    "@electron/get": "2.0.3",
+    "electron": "25.9.8",
+    "extract-zip": "2.0.1",
+    "jsdom": "24.1.3"
+  }
+}

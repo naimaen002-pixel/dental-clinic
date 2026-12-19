@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>متن‌کاو آفلاین — استخراج PDF و تصویر</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div>
+    <h1>متن‌کاو آفلاین</h1>
+    <p>استخراج منظم متن از PDF و تصویر، با OCR محلی فارسی و انگلیسی</p>
+  </div>
+  <span class="offline-badge">بدون اینترنت · بدون آپلود</span>
+</header>
+<main>
+  <section class="card">
+    <div id="drop" class="drop" role="button" tabindex="0">
+      <b>PDF یا تصویر را اینجا بندازید</b>
+      <small>یا برای انتخاب فایل کلیک کنید · PDF، PNG، JPG و WebP</small>
+      <input id="file" type="file" accept=".pdf,image/*" hidden>
+    </div>
+    <div id="fileInfo" class="file-info">هنوز فایلی انتخاب نشده است</div>
+    <div class="settings">
+      <label>حالت پردازش
+        <select id="mode">
+          <option value="auto">خودکار: متن + OCR در صورت نیاز</option>
+          <option value="text">فقط استخراج متن</option>
+          <option value="ocr">فقط OCR</option>
+        </select>
+      </label>
+      <label>زبان OCR
+        <select id="language">
+          <option value="fas+eng">فارسی + انگلیسی</option>
+          <option value="fas">فقط فارسی</option>
+          <option value="eng">فقط انگلیسی</option>
+        </select>
+      </label>
+      <label>صفحه‌ها
+        <input id="pages" type="text" placeholder="همه صفحات؛ مثال: 1-3، 5" dir="ltr">
+      </label>
+      <label>کیفیت رندر OCR
+        <select id="scale">
+          <option value="1.5">۱٫۵× — سریع‌تر</option>
+          <option value="2" selected>۲× — متعادل</option>
+          <option value="2.5">۲٫۵× — دقیق‌تر</option>
+          <option value="3">۳× — بسیار دقیق‌تر، کندتر</option>
+        </select>
+      </label>
+      <label>پیش‌پردازش تصویر
+        <select id="processing">
+          <option value="auto">خودکار: خاکستری و کنتراست</option>
+          <option value="gray">فقط خاکستری</option>
+          <option value="bw">سیاه‌وسفید آستانه‌ای</option>
+          <option value="color">بدون تغییر، رنگی</option>
+        </select>
+      </label>
+      <label>چیدمان متن
+        <select id="psm">
+          <option value="3">خودکار — مناسب صفحه کامل</option>
+          <option value="6">یک بلوک یکنواخت</option>
+          <option value="11">متن پراکنده</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <button id="go" class="primary" disabled>شروع استخراج</button>
+      <button id="cancel" class="danger" hidden>لغو پردازش</button>
+    </div>
+    <p id="libs" class="hint"></p>
+    <p id="desktopHint" class="hint"></p>
+  </section>
+  <section id="prog" class="card progress-card" hidden>
+    <b id="ptitle">در حال پردازش…</b>
+    <progress id="pbar" max="100" value="0"></progress>
+    <div id="status"></div>
+  </section>
+  <section id="results" aria-live="polite"></section>
+</main>
+<footer>فایل‌های شما فقط روی همین دستگاه پردازش می‌شوند و هیچ‌جا آپلود نمی‌شوند.</footer>
+<div id="msg" role="status"></div>
+<script src="assets/pdf.min.js"></script>
+<script src="assets/tesseract.min.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
