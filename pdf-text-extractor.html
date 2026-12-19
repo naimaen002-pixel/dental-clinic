@@ -102,11 +102,14 @@ async function extractPageText(page){
   return Object.keys(lines).map(Number).sort((a,b)=>b-a).map(y=>lines[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')).join('\n').trim();
 }
 
+let ocrWorker=null;
+async function getOcrWorker(){if(!ocrWorker)ocrWorker=await Tesseract.createWorker('fas+eng');return ocrWorker}
 async function ocrPage(page,onProgress){
-  const viewport=page.getViewport({scale:2}),canvas=document.createElement('canvas');
+  const viewport=page.getViewport({scale:1.5}),canvas=document.createElement('canvas');
   canvas.width=viewport.width;canvas.height=viewport.height;
   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-  const {data}=await Tesseract.recognize(canvas,'fas+eng',{logger:m=>onProgress&&onProgress(m)});
+  const worker=await getOcrWorker();
+  const {data}=await worker.recognize(canvas,{logger:m=>onProgress&&onProgress(m)});
   return data.text;
 }
 
@@ -129,6 +132,7 @@ async function processFile(){
     state.pages=pages;renderResults();setProgress(100,'تکمیل شد','متن همه صفحه‌ها آماده است');
     toast('استخراج کامل شد');
   }catch(e){console.error(e);$('status').textContent='خطا: '+e.message;$('status').className='err';toast('پردازش با خطا مواجه شد',1)}
+  if(ocrWorker){try{await ocrWorker.terminate()}catch(e){}ocrWorker=null}
   state.busy=false;$('go').disabled=false;
 }
 
