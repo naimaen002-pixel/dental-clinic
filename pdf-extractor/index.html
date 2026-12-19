@@ -57,7 +57,7 @@ progress{width:100%;accent-color:var(--accent);height:10px}
     </label>
     <button id="go" class="ok" disabled>شروع استخراج</button>
   </div>
-  <p class="hint">کتابخانه‌های PDF.js و Tesseract.js از اینترنت بارگذاری می‌شوند (یک‌بار؛ سپس کش مرورگر). فرمت‌های Word/Excel/PowerPoint در نسخه بعد اضافه می‌شوند.</p>
+  <p class="hint">همه کتابخانه‌ها و داده زبان به‌صورت محلی داخل همین پوشه هستند — بدون اینترنت کار می‌کند. برای OCR، فایل start.bat را اجرا کنید (سرور محلی). فرمت‌های Word/Excel/PowerPoint در نسخه بعد.</p>
   <p id="libs"></p>
 </div>
 <div class="card" id="prog" hidden>
@@ -68,13 +68,15 @@ progress{width:100%;accent-color:var(--accent);height:10px}
 <div id="results"></div>
 </main>
 <p id="msg"></p>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+<script src="pdf.min.js"></script>
+<script src="tesseract.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const state={pdf:null,fileName:'',pages:[],busy:false};
 function toast(t,err){const m=$('msg');m.textContent=t;m.className='show'+(err?' err':'');clearTimeout(toast._t);toast._t=setTimeout(()=>m.className='',2600)}
-function libsStatus(){const p=typeof pdfjsLib!=='undefined',t=typeof Tesseract!=='undefined';$('libs').textContent='PDF.js: '+(p?'بارگذاری شد':'در دسترس نیست (اینترنت لازم است)')+' — Tesseract.js: '+(t?'بارگذاری شد':'در دسترس نیست (برای OCR اینترنت لازم است)');if(!p)$('libs').className='err'}
+function libsStatus(){const p=typeof pdfjsLib!=='undefined',t=typeof Tesseract!=='undefined';
+$('libs').textContent=(location.protocol==='file:'?'حالت فایل محلی: استخراج متن بدون اینترنت کار می‌کند؛ برای OCR start.bat را اجرا کنید. ':'همه کتابخانه‌ها محلی و آفلاین هستند. ')+'PDF.js: '+(p?'بارگذاری شد':'بارگذاری نشده')+' — Tesseract.js: '+(t?'بارگذاری شد':'بارگذاری نشده');
+if(!p)$('libs').className='err'}
 libsStatus();
 
 const drop=$('drop'),fi=$('file');
@@ -103,7 +105,7 @@ async function extractPageText(page){
 }
 
 let ocrWorker=null;
-async function getOcrWorker(){if(!ocrWorker)ocrWorker=await Tesseract.createWorker('fas+eng');return ocrWorker}
+async function getOcrWorker(){if(!ocrWorker)ocrWorker=await Tesseract.createWorker('fas+eng',1,{workerPath:'./worker.min.js',corePath:'./',langPath:'./',gzip:true});return ocrWorker}
 async function ocrPage(page,onProgress){
   const viewport=page.getViewport({scale:1.5}),canvas=document.createElement('canvas');
   canvas.width=viewport.width;canvas.height=viewport.height;
