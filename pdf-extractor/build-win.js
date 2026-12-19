@@ -12,7 +12,7 @@ async function main() {
   const appDirectory = path.join(output, 'pdf-extractor-win32-x64');
   fs.rmSync(output, { recursive: true, force: true });
   fs.rmSync(archive, { force: true });
-  const electronVersion = process.env.ELECTRON_VERSION || '25.9.8';
+  const electronVersion = process.env.ELECTRON_VERSION || '22.3.27';
   const electronZip = await downloadArtifact({
     version: electronVersion,
     platform: 'win32',
@@ -26,7 +26,7 @@ async function main() {
       if (!['en-US.pak', 'fa.pak', 'ar.pak'].includes(file)) fs.rmSync(path.join(locales, file), { force: true });
     }
   }
-  for (const file of ['vk_swiftshader.dll', 'vk_swiftshader_icd.json', 'vulkan-1.dll', 'ffmpeg.dll']) {
+  for (const file of ['vk_swiftshader.dll', 'vk_swiftshader_icd.json', 'vulkan-1.dll']) {
     fs.rmSync(path.join(appDirectory, file), { force: true });
   }
   fs.renameSync(path.join(appDirectory, 'electron.exe'), path.join(appDirectory, 'pdf-extractor.exe'));

@@ -9,7 +9,7 @@
   "devDependencies": {
     "@electron/asar": "3.4.1",
     "@electron/get": "2.0.3",
-    "electron": "25.9.8",
+    "electron": "22.3.27",
     "extract-zip": "2.0.1",
     "jsdom": "24.1.3"
   }
