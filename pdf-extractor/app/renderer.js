@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const state = { pdf: null, image: null, fileName: '', pages: [], busy: false, cancelled: false, ocrWorker: null, ocrLanguage: '', ocrPsm: '' };
+const assetUrl = file => new URL('./assets/' + file, location.href).href;
 
 function toast(message, isError) {
   const box = $('msg');
@@ -212,9 +213,9 @@ async function getOcrWorker(language, psm) {
     state.ocrWorker = null;
   }
   const worker = await Tesseract.createWorker({
-    workerPath: './assets/worker.min.js',
-    corePath: './assets/tesseract-core.wasm.js',
-    langPath: './assets/',
+    workerPath: assetUrl('worker.min.js'),
+    corePath: assetUrl('tesseract-core.wasm.js'),
+    langPath: assetUrl(''),
     gzip: true,
     workerBlobURL: false,
     cacheMethod: 'none'

@@ -89,7 +89,8 @@ setTimeout(async () => {
     assert(w.__test.state.pages[1].text === 'متن شناسایی‌شده با OCR', 'empty page uses OCR in auto mode');
     assert(ocrCalls === 1, 'OCR runs only when needed in auto mode');
     assert(d.querySelectorAll('#results .page').length === 2, 'results are rendered per page');
-    assert(lastCreateArgs[0].workerPath === './assets/worker.min.js' && lastCreateArgs[0].corePath === './assets/tesseract-core.wasm.js' && lastCreateArgs[0].langPath === './assets/', 'OCR assets use local paths');
+    assert(lastCreateArgs[0].workerPath === 'http://127.0.0.1/assets/worker.min.js' && lastCreateArgs[0].corePath === 'http://127.0.0.1/assets/tesseract-core.wasm.js' && lastCreateArgs[0].langPath === 'http://127.0.0.1/assets/', 'OCR assets use absolute local paths');
+    assert(!lastCreateArgs[0].corePath.includes('assets/assets') && !lastCreateArgs[0].langPath.includes('assets/assets'), 'OCR worker paths do not duplicate assets directory');
     assert(lastCreateArgs[0].workerBlobURL === false && lastCreateArgs[0].cacheMethod === 'none', 'desktop OCR worker settings are applied');
     assert(loadedLanguage === 'fas+eng' && initializedLanguage === 'fas+eng:1', 'OCR language is loaded and initialized explicitly');
     assert(lastParameters.tessedit_pageseg_mode === '3', 'OCR page segmentation is applied');
