@@ -105,6 +105,10 @@ async function handleFile(file) {
   }
 }
 
+function hasBrokenTextLayer(text) {
+  return /[\uFFFD\u25A1\u25AF\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(text);
+}
+
 async function extractPageText(page) {
   const content = await page.getTextContent();
   const lines = new Map();
@@ -282,7 +286,7 @@ async function processFile() {
       setProgress((index / numbers.length) * 100, 'صفحه ' + number + ' از ' + total, 'در حال خواندن صفحه…');
       try {
         if (mode !== 'ocr' && state.pdf) text = await extractPageText(await state.pdf.getPage(number));
-        if (mode === 'ocr' || (mode === 'auto' && text.trim().length < 10)) {
+        if (mode === 'ocr' || (mode === 'auto' && (text.trim().length < 10 || hasBrokenTextLayer(text)))) {
           setProgress((index / numbers.length) * 100, 'صفحه ' + number + ' از ' + total, 'OCR با مدل محلی در حال اجرا…');
           const canvas = state.pdf ? await renderPdfPage(await state.pdf.getPage(number), scale, processing) : await loadImageCanvas(state.image, scale, processing);
           const result = await recognizeCanvas(canvas, language, psm, message => {

@@ -65,7 +65,7 @@ Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async text
 const blobs = [];
 w.URL.createObjectURL = blob => { blobs.push(blob); return 'blob:mock-' + blobs.length; };
 w.URL.revokeObjectURL = () => {};
-w.eval(renderer + '\nwindow.__test = { state, handleFile, processFile };');
+w.eval(renderer + '\nwindow.__test = { state, handleFile, processFile, hasBrokenTextLayer };');
 
 setTimeout(async () => {
   try {
@@ -79,6 +79,8 @@ setTimeout(async () => {
     await w.__test.handleFile({name:'test.pdf',type:'application/pdf',arrayBuffer:()=>Promise.resolve(new ArrayBuffer(8))});
     assert(w.__test.state.pdf !== null, 'PDF is loaded');
     assert($('go').disabled === false, 'start button is enabled');
+    assert(w.__test.hasBrokenTextLayer('متن □ خراب') && w.__test.hasBrokenTextLayer('متن � خراب'), 'broken PDF text layers are detected');
+    assert(!w.__test.hasBrokenTextLayer('متن سالم فارسی'), 'healthy text layers are not rejected');
 
     $('mode').value = 'auto';
     $('processing').value = 'color';
