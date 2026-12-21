@@ -3,7 +3,8 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
-    "test": "node tests/renderer.test.js",
+    "test": "node tests/renderer.test.js && node tests/translate-glossary.test.js",
+    "test:translator": "node tests/translate-glossary.test.js",
     "build:win": "node build-win.js"
   },
   "devDependencies": {
