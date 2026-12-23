@@ -9838,9 +9838,8 @@ ${styles}${worksheets}</Workbook>`;
             reportText(p, c, keys, y, m),
           ];
         });
-        const ps = isPs();
         let title = ps
-          ? `${db.office.name || 'محترمه اداره'} — د میاشتنۍ rapor د کوایف لنډیز`
+          ? `${db.office.name || 'محترمه اداره'} — د میاشتنۍ راپور د کوایف لنډیز`
           : `${db.office.name || 'اداره محترم'} — خلاصه گزارش ماهانه کوایف`;
         let sub = ps ? `${tMonth(m)} ${fa(y)} کال` : `ماه ${MONTHS[m]} سال ${fa(y)}`;
         let xml = buildRtlExcelXml(
