@@ -3686,6 +3686,7 @@
             ></div>
           </div>
         </div>
+        <div style="text-align:center;color:var(--muted);font-size:11px;padding:16px 0 8px">سازنده: احسان الله "صادق" (ق ب ت3 ک2)</div>
       </div>
     </div>
 
@@ -6215,10 +6216,6 @@
               </select>
             </div>
             <div class="f-row">
-              <label>سازنده برنامه</label>
-              <div class="ps-input" style="height:auto;min-height:26px;display:flex;align-items:center">احسان الله "صادق" (ق ب ت3 ک2)</div>
-            </div>
-            <div class="f-row">
               <label>تم رنگی محیط (Theme)</label>
               <select
                 id="offTheme"
@@ -6253,6 +6250,21 @@
                 <option value="Georgia,'Times New Roman',serif">
                   کلاسیک (Serif)
                 </option>
+              </select>
+            </div>
+            <div class="f-row">
+              <label>اندازه قلم (Font Size)</label>
+              <select
+                id="offFontSize"
+                class="ps-select"
+                onchange="applyVisualSettings()"
+              >
+                <option value="11">بسیار کوچک (11px)</option>
+                <option value="12">کوچک (12px)</option>
+                <option value="13">متوسط (13px)</option>
+                <option value="14">بزرگ (14px)</option>
+                <option value="15">بسیار بزرگ (15px)</option>
+                <option value="16">فوق‌العاده بزرگ (16px)</option>
               </select>
             </div>
             <div class="f-row">
@@ -6423,6 +6435,13 @@
         'آریال (Arial - ساده)': 'آریال (Arial - ساده)',
         'سگوئی (Segoe UI - مدرن)': 'سگوئي (Segoe UI - مدرن)',
         'کلاسیک (Serif)': 'کلاسیک (Serif)',
+        'اندازه قلم (Font Size)': 'د قلم اندازه (Font Size)',
+        'بسیار کوچک (11px)': 'ډېر کوچنی (11px)',
+        'کوچک (12px)': 'کوچنی (12px)',
+        'متوسط (13px)': 'منځنی (13px)',
+        'بزرگ (14px)': 'لوی (14px)',
+        'بسیار بزرگ (15px)': 'ډېر لوی (15px)',
+        'فوق‌العاده بزرگ (16px)': 'ظرف د لوی (16px)',
         'یک‌شنبه': 'یکشنبه',
         'دوشنبه': 'دوشنبه',
         'سه‌شنبه': 'سه‌شنبه',
@@ -6771,6 +6790,12 @@
         });
         appTranslationState.observer.observe(document.documentElement, {subtree:true,childList:true,characterData:true});
       }
+      const _origAlert = window.alert.bind(window);
+      window.alert = function(msg) {
+        const key = String(msg == null ? '' : msg).trim();
+        const translated = appTranslationState.language === 'ps' ? (APP_PS[key] || msg) : msg;
+        _origAlert(translated);
+      };
       const MONTHS = [
         'حمل',
         'ثور',
@@ -6795,6 +6820,13 @@
         'شنبه',
       ];
       const WEEKDAYS_SHORT = ['۱ش', '۲ش', '۳ش', '۴ش', '۵شنبه', 'جمعه', 'شنبه'];
+      const MONTHS_PS = ['وري','غويي','غبرګولی','چنګاښ','زمری','وږی','تله','لړم','لېندۍ','مرغومی','سلواغه','کب'];
+      const WEEKDAYS_PS = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+      const STATUS_LABELS_PS = { present: 'حاضر', absent: 'غیر حاضر', sick: 'ناروغ', leave: 'رخصت', note: 'یادداشت' };
+      function isPs() { return appTranslationState.language === 'ps'; }
+      function tMonth(m) { return isPs() ? MONTHS_PS[m] : MONTHS[m]; }
+      function tWeekdayFull(wd) { return isPs() ? WEEKDAYS_PS[wd] : WEEKDAYS_FA[wd]; }
+      function tStatus(key) { return isPs() ? (STATUS_LABELS_PS[key] || key) : (FULL_LABEL[key] || key); }
       const STATUSES = [
         ['', '—', ''],
         ['present', 'ح', 'حاضر'],
@@ -6845,6 +6877,7 @@
               maxAbsent: 3,
               theme: 'dark',
               font: 'Tahoma,Arial,sans-serif',
+              fontSize: '12',
               density: 'normal',
               zebra: '1',
             },
@@ -7850,11 +7883,14 @@
           if (exceptional[st]) exceptional[st].push({ day: dd, month: mm });
         });
         const fmt = items => items.map(x => keys.every(k => Number(k.split('-')[1]) === x.month) ? fa(x.day) : `${fa(x.day)}/${fa(x.month + 1)}`).join('، ');
+        const ps = isPs();
         const parts = [];
-        if (exceptional.absent.length) parts.push(`به تاریخ (${fmt(exceptional.absent)}) غیرحاضر`);
-        if (exceptional.sick.length) parts.push(`به تاریخ (${fmt(exceptional.sick)}) مریض`);
-        if (exceptional.leave.length) parts.push(`به تاریخ (${fmt(exceptional.leave)}) رخصت`);
-        return parts.length ? `${parts.join(' و ')} باقی کیفیت ندارد` : 'باقی کیفیت ندارد';
+        if (exceptional.absent.length) parts.push(ps ? `په نیټه (${fmt(exceptional.absent)}) غیرحاضر` : `به تاریخ (${fmt(exceptional.absent)}) غیرحاضر`);
+        if (exceptional.sick.length) parts.push(ps ? `په نیټه (${fmt(exceptional.sick)}) ناروغ` : `به تاریخ (${fmt(exceptional.sick)}) مریض`);
+        if (exceptional.leave.length) parts.push(ps ? `په نیټه (${fmt(exceptional.leave)}) رخصت` : `به تاریخ (${fmt(exceptional.leave)}) رخصت`);
+        return parts.length
+          ? ps ? `${parts.join(' او ')} نور کیفیت نه لري` : `${parts.join(' و ')} باقی کیفیت ندارد`
+          : ps ? 'نور کیفیت نه لري' : 'باقی کیفیت ندارد';
       }
 
       function executePrintWithOptions() {
@@ -7867,22 +7903,26 @@
         }
         let y = Number(val('sheetYear')),
           m = Number(val('sheetMonth'));
+        const ps = isPs();
         document.getElementById('printHeader').innerHTML = `
     <div>
       <strong style="font-size:14px">${esc(
-        db.office.name || 'اداره محترم'
+        db.office.name || (ps ? 'محترمه اداره' : 'اداره محترم')
       )}</strong>
       <div style="font-size:11px;margin-top:3px">${esc(
-        db.office.dept || 'جدول حاضری و کوایف ماهانه اشخاص'
+        db.office.dept || (ps ? 'د میاشتنۍ حاضرۍ او کیفیتونو جدول د اشخاصو' : 'جدول حاضری و کوایف ماهانه اشخاص')
       )}</div>
     </div>
     <div style="text-align:left;font-size:12px">
-      <strong>ماه ${MONTHS[m]} سال ${fa(y)}</strong>
-      <div style="font-size:10px;margin-top:3px">تعداد اشخاص: ${fa(
-        db.people.length
-      )} نفر</div>
+      <strong>${ps ? `${tMonth(m)} ${fa(y)} کال` : `ماه ${MONTHS[m]} سال ${fa(y)}`}</strong>
+      <div style="font-size:10px;margin-top:3px">${ps ? `د اشخاصو شمېر: ${fa(db.people.length)}` : `تعداد اشخاص: ${fa(db.people.length)} نفر`}</div>
     </div>`;
-        document.getElementById('printFooter').innerHTML = `
+        document.getElementById('printFooter').innerHTML = ps ? `
+    <div>د حاضرۍ جدول تنظیموونکی<br><br>لسلیک: ....................</div>
+    <div>د برخې د مسؤول کس تائید<br><br>لسلیک: ....................</div>
+    <div>${esc(db.office.role || (ps ? 'د ادارې مسؤول کس' : 'شخص مسئول اداره'))}: ${esc(
+          db.office.manager || ''
+        )}<br><br>لسلیک او مهر: ....................</div>` : `
     <div>تنظیم‌کننده جدول حاضری<br><br>امضاء: ....................</div>
     <div>تأیید شخص مسئول بخش<br><br>امضاء: ....................</div>
     <div>${esc(db.office.role || 'شخص مسئول اداره')}: ${esc(
@@ -8019,15 +8059,18 @@
             abs: countPeriodAbsences(person.id, p),
           }))
           .filter((x) => x.abs > maxAbs);
+        const ps = isPs();
         document.getElementById('dockAlerts').innerHTML = flagged.length
           ? flagged
               .map(
                 (x) =>
                   `<div class="mini-stat" style="border-color:#9f1239"><span style="color:#fda4af">${esc(
                     personShort(x.p)
-                  )}</span><b>${fa(x.abs)} روز غیر حاضر</b></div>`
+                  )}</span><b>${fa(x.abs)} ${ps ? 'ورځه غیر حاضري' : 'روز غیر حاضر'}</b></div>`
               )
               .join('')
+          : ps
+          ? `<div style="font-size:11px;color:#a1a1aa">هیچ کس په ټوله دوره کې د اجازه وړ حد (${fa(maxAbs)} ورځو غیر حاضري) څخه نه دی تیر شوی.</div>`
           : `<div style="font-size:11px;color:#a1a1aa">هیچ شخصی در کل این دوره از سقف مجاز (${fa(
               maxAbs
             )} روز غیر حاضر) عبور نکرده است.</div>`;
@@ -9143,44 +9186,43 @@
         out.push([a, b]);
         return out;
       }
-      function intervalPhrases(arr, y, m, statusLabel) {
+      function intervalPhrases(arr, y, m, statusKey) {
+        const ps = isPs();
+        const stLabel = tStatus(statusKey);
+        const monthName = tMonth(m);
         return arr.map(([a, b]) => {
-          let wdA = getJalaliWeekdayInfo(y, m, a).full;
+          const wdA = getJalaliWeekdayInfo(y, m, a).wdIndex;
+          const wdAName = tWeekdayFull(wdA);
           if (a === b) {
-            return `در تاریخ ${fa(a)} ${
-              MONTHS[m]
-            } (${wdA}) ${statusLabel} بوده است`;
+            return ps
+              ? `په نیټه ${fa(a)} ${monthName} (${wdAName}) ${stLabel} وِی`
+              : `در تاریخ ${fa(a)} ${monthName} (${wdAName}) ${stLabel} بوده است`;
           }
-          let wdB = getJalaliWeekdayInfo(y, m, b).full;
-          return `از تاریخ ${fa(a)} (${wdA}) الی تاریخ ${fa(b)} ${
-            MONTHS[m]
-          } (${wdB}) به مدت ${fa(b - a + 1)} روز ${statusLabel} بوده است`;
+          const wdB = getJalaliWeekdayInfo(y, m, b).wdIndex;
+          const wdBName = tWeekdayFull(wdB);
+          return ps
+            ? `د نیټې ${fa(a)} (${wdAName}) څخه تر نیټې ${fa(b)} ${monthName} (${wdBName}) د ${fa(b - a + 1)} ورځو لپاره ${stLabel} وِی`
+            : `از تاریخ ${fa(a)} (${wdAName}) الی تاریخ ${fa(b)} ${monthName} (${wdBName}) به مدت ${fa(b - a + 1)} روز ${stLabel} بوده است`;
         });
       }
       function reportText(p, c, keys, y, m) {
+        const ps = isPs();
         let fullTitle = personDisplay(p) + (p.toli ? ` (${p.toli})` : '');
-        let summary = `${fullTitle} در ماه ${MONTHS[m]} سال ${fa(
-          y
-        )}، در مجموع ${fa(c.present)} روز حاضر، ${fa(
-          c.absent
-        )} روز غیر حاضر، ${fa(c.sick)} روز مریض و ${fa(
-          c.leave
-        )} روز رخصت داشته است.`;
+        const monthName = tMonth(m);
+        let summary = ps
+          ? `${fullTitle} د ${monthName} ${fa(y)} په میاشت کې، په مجموع کې ${fa(c.present)} ورځې حاضر، ${fa(c.absent)} ورځې غیر حاضر، ${fa(c.sick)} ورځې ناروغ او ${fa(c.leave)} ورځې رخصت وِی.`
+          : `${fullTitle} در ماه ${monthName} سال ${fa(y)}، در مجموع ${fa(c.present)} روز حاضر، ${fa(c.absent)} روز غیر حاضر، ${fa(c.sick)} روز مریض و ${fa(c.leave)} روز رخصت داشته است.`;
         let clauses = [];
-        [
-          ['sick', 'مریض'],
-          ['absent', 'غیر حاضر'],
-          ['leave', 'رخصت'],
-        ].forEach(([k, lbl]) => {
+        ['sick', 'absent', 'leave'].forEach((k) => {
           let arr = intervalsFor(p.id, keys, k);
           if (arr.length) {
-            clauses.push(...intervalPhrases(arr, y, m, lbl));
+            clauses.push(...intervalPhrases(arr, y, m, k));
           }
         });
         if (clauses.length) {
-          return `${summary} بر اساس ثبت کوایف، نامبرده ${clauses.join(
-            '؛ و '
-          )}.`;
+          return ps
+            ? `${summary} د کوایف د ثبت له مخې، نوموړی ${clauses.join('؛ او ')}.`
+            : `${summary} بر اساس ثبت کوایف، نامبرده ${clauses.join('؛ و ')}.`;
         }
         return summary;
       }
@@ -9525,28 +9567,31 @@
 
         // The sample uses this special wording when the person is absent
         // for every day of the reporting period.
+        const ps = isPs();
         if (absentDays.length === monthDays) {
-          return `از تاریخ ( 1) الا تاریخ(${monthDays}) غیر حاضر (منفک)`;
+          return ps
+            ? `د نیټې ( 1) څخه تر نیټې(${monthDays}) پورې غیر حاضر (منفک)`
+            : `از تاریخ ( 1) الا تاریخ(${monthDays}) غیر حاضر (منفک)`;
         }
 
         const parts = [];
         if (absentDays.length) {
-          parts.push(`به تاریخ ( ${absentDays.join('.')} ) غیرحاضر`);
+          parts.push(ps ? `په نیټه ( ${absentDays.join('.')} ) غیرحاضر` : `به تاریخ ( ${absentDays.join('.')} ) غیرحاضر`);
         }
         if (sickDays.length) {
-          parts.push(`به تاریخ ( ${sickDays.join('.')} ) مریض`);
+          parts.push(ps ? `په نیټه ( ${sickDays.join('.')} ) ناروغ` : `به تاریخ ( ${sickDays.join('.')} ) مریض`);
         }
         if (leaveDays.length) {
-          parts.push(`به تاریخ ( ${leaveDays.join('.')} ) رخصت`);
+          parts.push(ps ? `په نیټه ( ${leaveDays.join('.')} ) رخصت` : `به تاریخ ( ${leaveDays.join('.')} ) رخصت`);
         }
 
-        if (!parts.length) return 'باقی کیفیت ندارد';
+        if (!parts.length) return ps ? 'نور کیفیت نه لري' : 'باقی کیفیت ندارد';
         let detail = parts.join(' ');
         if (parts.length > 1) {
           const lastPartStart = detail.lastIndexOf(parts[parts.length - 1]);
-          detail = detail.slice(0, lastPartStart).trimEnd() + ' و ' + parts[parts.length - 1];
+          detail = detail.slice(0, lastPartStart).trimEnd() + (ps ? ' او ' : ' و ') + parts[parts.length - 1];
         }
-        return `${detail} باقی کیفیت ندارد`;
+        return ps ? `${detail} نور کیفیت نه لري` : `${detail} باقی کیفیت ندارد`;
       }
 
       function exportOfficialReportExcel() { openRangeWindow('excel-normal'); }
@@ -9721,12 +9766,13 @@ ${styles}${worksheets}</Workbook>`;
           );
           rows.push(row);
         });
-        let title = `${
-          db.office.name || 'اداره محترم'
-        } — جدول حاضری و کوایف ماهانه (با تاریخ روزها)`;
-        let sub = `ماه ${MONTHS[m]} سال ${fa(y)} ${
-          db.office.dept ? '| ' + db.office.dept : ''
-        }`;
+        const ps = isPs();
+        let title = ps
+          ? `${db.office.name || 'محترمه اداره'} — د میاشتنۍ حاضرۍ او کیفیتونو جدول (د ورځو نیټو سره)`
+          : `${db.office.name || 'اداره محترم'} — جدول حاضری و کوایف ماهانه (با تاریخ روزها)`;
+        let sub = ps
+          ? `${tMonth(m)} ${fa(y)} کال ${db.office.dept ? '| ' + db.office.dept : ''}`
+          : `ماه ${MONTHS[m]} سال ${fa(y)} ${db.office.dept ? '| ' + db.office.dept : ''}`;
         let xml = buildRtlExcelXml(
           `حاضری_${MONTHS[m]}`,
           title,
@@ -9744,7 +9790,22 @@ ${styles}${worksheets}</Workbook>`;
         makeReport();
         let { y, m, keys, people } = window.currentReport || {};
         if (!people?.length) return alert('داده‌ای نیست.');
-        let headers = [
+        const ps = isPs();
+        let headers = ps ? [
+          'لړ',
+          'نوم',
+          'د پلار نوم',
+          'تخلص',
+          'تولي',
+          'میاشت',
+          'کال',
+          'حاضر',
+          'غیر حاضر',
+          'ناروغ',
+          'رخصت',
+          'د کوایف د ورځو نیټې',
+          'اداري تشریح',
+        ] : [
           'ردیف',
           'اسم',
           'ولد',
@@ -9777,10 +9838,11 @@ ${styles}${worksheets}</Workbook>`;
             reportText(p, c, keys, y, m),
           ];
         });
-        let title = `${
-          db.office.name || 'اداره محترم'
-        } — خلاصه گزارش ماهانه کوایف`;
-        let sub = `ماه ${MONTHS[m]} سال ${fa(y)}`;
+        const ps = isPs();
+        let title = ps
+          ? `${db.office.name || 'محترمه اداره'} — د میاشتنۍ rapor د کوایف لنډیز`
+          : `${db.office.name || 'اداره محترم'} — خلاصه گزارش ماهانه کوایف`;
+        let sub = ps ? `${tMonth(m)} ${fa(y)} کال` : `ماه ${MONTHS[m]} سال ${fa(y)}`;
         let xml = buildRtlExcelXml(
           `خلاصه_${MONTHS[m]}`,
           title,
@@ -9798,7 +9860,8 @@ ${styles}${worksheets}</Workbook>`;
         makeAnnualReport();
         let d = window.currentAnnual;
         if (!d) return;
-        let headers = ['ماه', 'حاضر', 'غیر حاضر', 'مریض', 'رخصت', 'مجموع'];
+        const ps = isPs();
+        let headers = ps ? ['میاشت', 'حاضر', 'غیر حاضر', 'ناروغ', 'رخصت', 'مجموع'] : ['ماه', 'حاضر', 'غیر حاضر', 'مریض', 'رخصت', 'مجموع'];
         let rows = d.monthRows.map((r) => [
           r.name,
           r.present,
@@ -9808,15 +9871,17 @@ ${styles}${worksheets}</Workbook>`;
           r.present + r.absent + r.sick + r.leave,
         ]);
         rows.push([
-          'مجموع کل سال',
+          ps ? 'د کال ټول مجموع' : 'مجموع کل سال',
           d.grand.present,
           d.grand.absent,
           d.grand.sick,
           d.grand.leave,
           d.totalAll,
         ]);
-        let title = `${db.office.name || 'اداره محترم'} — گزارش سالانه کوایف`;
-        let sub = `سال ${fa(d.y)} هجری شمسی`;
+        let title = ps
+          ? `${db.office.name || 'محترمه اداره'} — د کال راپور د کوایف`
+          : `${db.office.name || 'اداره محترم'} — گزارش سالانه کوایف`;
+        let sub = ps ? `${fa(d.y)} هجري لمریز کال` : `سال ${fa(d.y)} هجری شمسی`;
         let xml = buildRtlExcelXml(`سالانه_${d.y}`, title, sub, headers, rows);
         download(
           '\ufeff' + xml,
@@ -10070,6 +10135,9 @@ ${styles}${worksheets}</Workbook>`;
         let fn = document.getElementById('offFont')
           ? val('offFont')
           : o.font || 'Tahoma,Arial,sans-serif';
+        let fs = document.getElementById('offFontSize')
+          ? val('offFontSize')
+          : o.fontSize || '12';
         let dn = o.density || 'normal';
         let zb = o.zebra ?? '1';
         let subM = o.showSubmeta ?? '1';
@@ -10130,6 +10198,7 @@ ${styles}${worksheets}</Workbook>`;
         if (String(statusBar) === '0')
           document.body.classList.add('hide-statusbar');
         document.body.style.fontFamily = fn;
+        document.body.style.fontSize = fs + 'px';
 
         const setChk = (id, on) => {
           let el = document.getElementById(id);
@@ -10221,6 +10290,7 @@ ${styles}${worksheets}</Workbook>`;
         setVal('offMaxAbsent', db.office.maxAbsent || 3);
         setVal('offTheme', db.office.theme || 'dark');
         setVal('offFont', db.office.font || 'Tahoma,Arial,sans-serif');
+        setVal('offFontSize', db.office.fontSize || '12');
         setVal('offGlow', String(db.office.glow ?? '1'));
         setVal('offGlass', String(db.office.glass ?? '0'));
         setVal('offAccent', db.office.accent || 'default');
@@ -10233,6 +10303,7 @@ ${styles}${worksheets}</Workbook>`;
           maxAbsent: Number(val('offMaxAbsent')) || 3,
           theme: val('offTheme') || 'dark',
           font: val('offFont') || 'Tahoma,Arial,sans-serif',
+          fontSize: val('offFontSize') || '12',
           glow: val('offGlow') || '1',
           glass: val('offGlass') || '0',
           accent: val('offAccent') || 'default',
@@ -10263,11 +10334,10 @@ ${styles}${worksheets}</Workbook>`;
           let mVal = Number(val('nmMonth')) || 0;
           setVal('nmFirstWeekday', String(getFirstWeekdayOfMonth(yVal, mVal)));
         };
-        document.getElementById('nextMonthDesc').textContent = `ماه فعلی: ${
-          MONTHS[curM]
-        } ${fa(curY)}. ماه پیشنهادی بعدی: ${MONTHS[nextM]} ${fa(
-          nextY
-        )}. روز اول ماه را دستی انتخاب کنید تا بقیه روزها خودکار پر شوند و جمعه‌ها تعطیل شوند:`;
+        const ps = isPs();
+        document.getElementById('nextMonthDesc').textContent = ps
+          ? `اوسنی میاشت: ${tMonth(curM)} ${fa(curY)}. د راتلونکي میاشت وړاندیز: ${tMonth(nextM)} ${fa(nextY)}. د میاشتې لومړۍ ورځ په لاس وټاکئ تر څو پاتې ورځې په اتوماتيک ډول ډکې شي او جمعې ورځې تعطیل شي:`
+          : `ماه فعلی: ${MONTHS[curM]} ${fa(curY)}. ماه پیشنهادی بعدی: ${MONTHS[nextM]} ${fa(nextY)}. روز اول ماه را دستی انتخاب کنید تا بقیه روزها خودکار پر شوند و جمعه‌ها تعطیل شوند:`;
         openWin('winNextMonth');
       }
       function confirmStartNextMonth() {
@@ -10419,15 +10489,16 @@ ${styles}${worksheets}</Workbook>`;
 
       function periodRangeText(p) {
         if (!p) return '';
+        const ps = isPs();
         let yFa = fa(p.year || new Date().getFullYear() - 621);
         if (p.type === 'full_year')
-          return `یک ساله (${MONTHS[0]} تا ${MONTHS[11]} ${yFa})`;
+          return ps ? `یو کال (${tMonth(0)} تر ${tMonth(11)} ${yFa})` : `یک ساله (${MONTHS[0]} تا ${MONTHS[11]} ${yFa})`;
         if (p.type === 'multi_month') {
-          let sm = MONTHS[Number(p.startMonth) || 0],
-            em = MONTHS[Number(p.endMonth) || 0];
-          return `چند ماهه (${sm} تا ${em} ${yFa})`;
+          let sm = ps ? tMonth(Number(p.startMonth) || 0) : MONTHS[Number(p.startMonth) || 0],
+            em = ps ? tMonth(Number(p.endMonth) || 0) : MONTHS[Number(p.endMonth) || 0];
+          return ps ? `څو میاشتې (${sm} تر ${em} ${yFa})` : `چند ماهه (${sm} تا ${em} ${yFa})`;
         }
-        return `یک ماهه (${MONTHS[Number(p.startMonth) || 0]} ${yFa})`;
+        return ps ? `یوه میاشت (${tMonth(Number(p.startMonth) || 0)} ${yFa})` : `یک ماهه (${MONTHS[Number(p.startMonth) || 0]} ${yFa})`;
       }
 
       function initPeriodControls() {
